@@ -574,6 +574,29 @@ class Handler(BaseHTTPRequestHandler):
                     state["bundle"]["teams"][num] = prof
             return self.send_json({"team": prof, "live": True})
 
+        if path == "/api/download/playbook":
+            try:
+                import generate_playbook
+                with state_lock:
+                    b, cfg, sc = state["bundle"], dict(state["config"]), dict(state["scouting"])
+                code = (qs.get("event") or "").strip().upper()
+                if not code or code == "ALL" or code not in b["events"]:
+                    code = next((c for c in cfg["events"] if c in b["events"]), None)
+                if not code:
+                    return self.send_json({"error": "没有可用赛事"}, 404)
+                team_str = qs.get("team") or str(cfg.get("myTeam") or 38361)
+                team_num = int(team_str) if team_str.isdigit() else int(cfg.get("myTeam") or 38361)
+                fd, tmp = tempfile.mkstemp(suffix=".docx")
+                os.close(fd)
+                generate_playbook.build(b, cfg, sc, code, team_num, tmp)
+                with open(tmp, "rb") as f:
+                    data = f.read()
+                os.remove(tmp)
+                name = f"FTC_{team_num}_{code}_简洁作战清单_{dt.date.today():%m%d}.docx"
+                return self.send_bytes(data, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name)
+            except Exception as exc:
+                return self.send_json({"error": f"生成作战清单失败：{exc}"}, 500)
+
         if path == "/api/download/word":
             try:
                 import generate_word

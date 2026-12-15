@@ -280,7 +280,8 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
       <div class="nav-actions">
         <span class="pill" id="syncPill" title=""><span class="dot" id="syncDot"></span><span id="syncText">连接中…</span></span>
         <button class="btn btn-glass" id="refreshBtn" onclick="triggerRefresh()">刷新</button>
-        <a class="btn btn-glass" href="/api/download/word" onclick="toast('正在生成 Word 报告…')">导出 Word</a>
+        <button class="btn btn-glass" onclick="downloadPlaybook()" title="按当前赛事和己方队伍实时生成简洁版 Word 作战清单">作战清单</button>
+        <a class="btn btn-glass" href="/api/download/word" onclick="toast('正在生成完整榜单 Word…')">完整榜单</a>
         <button class="btn btn-glass" onclick="toggleTheme()" id="themeBtn">浅色</button>
       </div>
     </div>
@@ -1025,6 +1026,13 @@ document.addEventListener("keydown",e=>{
 });
 
 function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch("/api/config/myteam?team="+n,{method:"POST"});toast(`已将 #${n} 设为己方队伍`);renderAll();if(curTeam)renderDrawer();}
+function downloadPlaybook(){
+  const code=(ev&&ev!=="ALL")?ev:(codes()[0]||"");
+  if(!code){toast("请先追踪至少一场赛事");return;}
+  const t=myTeam||CFG?.myTeam||38361;
+  toast(`正在生成 #${t} 在 ${code} 的简洁作战清单…`);
+  location.href=`/api/download/playbook?event=${encodeURIComponent(code)}&team=${t}`;
+}
 async function refreshTeam(){if(!curTeam)return;toast("正在刷新 #"+curTeam+"…");
   try{const r=await fetch(`/api/team/${curTeam}?live=1`),j=await r.json();if(!j.team)throw 0;if(D.teams[String(curTeam)])D.teams[String(curTeam)]=j.team;else remoteTeams[String(curTeam)]=j.team;cache={};renderDrawer();renderContent();toast("已更新 #"+curTeam);}catch(e){toast("刷新失败");}}
 function toggleTheme(){const d=document.body.classList.toggle("dark");localStorage.setItem("ftc_theme",d?"dark":"light");$("themeBtn").textContent=d?"浅色":"深色";}
