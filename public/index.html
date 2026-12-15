@@ -206,6 +206,18 @@ svg text{font-family:inherit}
 .insight b{color:var(--text)}
 .mini td,.mini th{padding:7px 10px;font-size:12.5px} .mini tbody tr{cursor:default}
 .tag{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;margin:0 6px 6px 0;background:var(--amber-soft);color:var(--amber)}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+.photo-card{border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface2);position:relative}
+.photo-card img{width:100%;height:190px;object-fit:contain;background:var(--bg2);display:block;cursor:zoom-in}
+.photo-cap{padding:7px 10px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-bottom:10px}
+.dos-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:12.5px}
+.dos-item .k{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.rumor-box{border:1px solid rgba(217,119,6,.35);background:var(--amber-soft);color:var(--text);border-radius:8px;padding:8px 11px;font-size:12.5px;margin-top:8px}
+.lightbox{position:fixed;inset:0;z-index:95;background:rgba(15,23,42,.88);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:92vw;max-height:86vh;border-radius:10px;background:#fff;box-shadow:var(--shadow-lg)}
+.lightbox .cap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:#e2e8f0;font-size:13px;background:rgba(15,23,42,.8);padding:6px 14px;border-radius:8px}
 .tree-box{border:1px solid var(--border);border-radius:10px;background:var(--surface2);overflow:auto}
 .tree-box svg{display:block}
 .leaf{cursor:pointer} .leaf:hover .lbg{fill:var(--primary-soft);stroke:var(--primary)}
@@ -357,6 +369,8 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
 
 <div class="tooltip" id="tip"></div>
 <div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lbImg" alt=""/><div class="cap" id="lbCap"></div></div>
+<input type="file" id="photoFileInput" accept="image/*" style="display:none" onchange="handlePhotoUpload(this)"/>
 
 <script>
 const AWARD={Winner:"冠军联盟",Finalist:"亚军联盟",Inspire:"启迪奖 Inspire",Think:"思索奖 Think",Connect:"联结奖 Connect",Innovate:"创新奖 Innovate",Control:"控制奖 Control",Design:"设计奖 Design",Motivate:"激励奖 Motivate",Reach:"拓展奖 Reach",Sustain:"持续奖 Sustain",JudgesChoice:"评委选择奖"};
@@ -416,6 +430,7 @@ function allMatchesAll(){const o=allMatches();for(const [c,w] of Object.entries(
 function AN(n){return D?.analysis?.[String(n)]||null;}
 function DIMS(){return D?.dimensions||[];}
 function scoutOf(n){return (serverState.scouting||{})[String(n)]||[];}
+function dossierOf(n){return (serverState.dossier?.teams||{})[String(n)]||null;}
 function matchLabel(m){return m.tournamentLevel==="Quals"?"Q"+m.id:"淘汰 "+(m.series||Math.floor(m.id/1000));}
 function matchResult(m,n){if(!m.hasBeenPlayed)return null;const me=(m.teams||[]).find(t=>t.teamNumber===n);if(!me)return null;const r=m.scores?.red?.totalPoints,b=m.scores?.blue?.totalPoints;if(r==null||b==null)return null;if(r===b)return "T";return (me.alliance==="Red")===(r>b)?"W":"L";}
 function eventStats(n,c){return (E(c).teams||[]).find(t=>t.teamNumber===n)?.stats||null;}
@@ -719,6 +734,7 @@ function drawerOverview(n){
     <div class="sc"><div class="l">Teleop OPR</div><div class="v nf" style="color:var(--primary)">${fmt(q.dc?.value)}</div><div class="s">${q.dc?.rank?`全球 #${q.dc.rank}`:"—"}</div>${pctBar(q.dc?.rank,q.count)}</div>
     <div class="sc"><div class="l">本季资格赛战绩</div><div class="v nf">${rec.games?`${rec.w}-${rec.l}-${rec.t}`:"—"}</div><div class="s">${rec.rate!=null?`胜率 ${(rec.rate*100).toFixed(0)}%`:"尚未出赛"} · ${S()-1} OPR ${fmt(p.tot?.value)}</div></div></div>
   <div class="insight">${ins.join("；")}。</div>
+  ${dossierSection(n)}
   <div class="h3">本赛季赛事 <small>${evs.length} 站</small></div>
   ${evs.length?`<div class="tw" style="border:1px solid var(--border);border-radius:9px"><table class="mini"><thead><tr><th>赛事</th><th class="c">排名</th><th class="c">战绩</th><th class="r">RP</th><th class="r">赛事 OPR</th><th></th></tr></thead><tbody>
     ${evs.map(e=>{const s=e.stats||{},tracked=codes().includes(e.eventCode),hasRp=((CFG?.eventReplays||{})[e.eventCode]||[]).length>0;return `<tr><td><b>${e.eventCode}</b> ${tracked?`<span class="tsub">${esc(evShort(e.eventCode))}</span>`:""}</td><td class="c">${s.rank?"#"+s.rank:'<span class="tsub">待开赛</span>'}</td><td class="c nf">${s.wins!=null?`${s.wins}-${s.losses}-${s.ties}`:"—"}</td><td class="r nf">${fmt(s.rp,2)}</td><td class="r nf"><b>${fmt(s.opr?.totalPointsNp)}</b></td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" style="margin-right:4px" onclick="openReplay('${e.eventCode}',${n})">${hasRp?"看回放":"回放/斗鱼"}</button>${tracked?`<button class="btn btn-ghost btn-sm" onclick="closeTeam();setEv('${e.eventCode}')">榜单</button>`:`<button class="btn btn-ghost btn-sm" onclick="addEvent('${e.eventCode}')">+ 追踪</button>`}</td></tr>`;}).join("")}
@@ -732,6 +748,44 @@ function drawerOverview(n){
     ${(!rel.partners.length&&!rel.opps.length)?rel.co.slice(0,8).map(x=>`<button class="tchip" style="color:var(--amber)" onclick="openTeam(${x.n})">同站 #${x.n}</button>`).join("")||'<span class="tsub">暂无</span>':""}
   </div>
   <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">FTCScout ↗</a><a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">FIRST Events ↗</a></div>`;
+}
+
+function dossierSection(n){
+  const dos=dossierOf(n);
+  const photos=dos?.photos||[];
+  const photoHtml=photos.length?`<div class="photo-grid">${photos.map(p=>`<div class="photo-card"><img src="${esc(p.url)}" alt="${esc(p.caption||'')}" onclick="openLightbox('${esc(p.url)}','${esc(p.caption||'')}')"><div class="photo-cap"><span>${p.season?`<b>${esc(p.season)}</b> · `:""}${esc(p.caption||"机器实拍")}</span>${p.uploaded?`<button class="btn btn-ghost btn-sm" onclick="delRobotPhoto(${n},'${esc(p.url)}')">删</button>`:""}</div></div>`).join("")}</div>`
+    :`<div class="tsub" style="margin-bottom:8px">暂未收录实车照片 — 比赛日维修区拍照后点右上角「上传机器照片」即可添加到这里。</div>`;
+  let body="";
+  if(dos){
+    const specs=[["操控模式",dos.driverMode],["瞄准与视觉",dos.aiming],["机械与底盘",dos.hardware],["自动特点",dos.autoNotes],["已知短板",dos.weaknesses],["同盟 / 对抗建议",dos.tactics]].filter(x=>x[1]);
+    body=`${dos.specialties?.length?`<div style="margin-bottom:8px">${dos.specialties.map(s=>`<span class="evp multi" style="font-size:11.5px;padding:2px 8px">${esc(s)}</span>`).join("")}</div>`:""}
+      <div class="dos-grid">${specs.map(([k,v])=>`<div class="dos-item"><div class="k">${k}</div><div>${esc(v)}</div></div>`).join("")}</div>
+      ${dos.rumors?`<div class="rumor-box"><b>待现场核实情报：</b>${esc(dos.rumors)}</div>`:""}
+      ${dos.sources?.length?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${dos.sources.map(s=>`<a class="btn btn-ghost btn-sm" href="${esc(s.url)}" target="_blank">${esc(s.label)} ↗</a>`).join("")}</div>`:""}`;
+  }
+  return `<div class="h3"><span>机器照片与深度调查${dos?.robotName?" · "+esc(dos.robotName):""}</span><button class="btn btn-ghost btn-sm" onclick="triggerPhotoUpload(${n})">+ 上传机器照片</button></div>${photoHtml}${body}`;
+}
+let uploadTargetTeam=null;
+function openLightbox(url,cap){$("lbImg").src=url;$("lbCap").textContent=cap||"";$("lightbox").classList.add("open");}
+function triggerPhotoUpload(n){uploadTargetTeam=n;$("photoFileInput").value="";$("photoFileInput").click();}
+async function handlePhotoUpload(inp){
+  const f=inp.files?.[0];if(!f||!uploadTargetTeam)return;
+  const caption=prompt("图片备注（如：长沙#2 维修区实拍 / 炮台细节）：",`#${uploadTargetTeam} 实车照片`);
+  if(caption===null)return;
+  toast("正在压缩并上传照片…");
+  try{
+    const dataUrl=await new Promise((resolve,reject)=>{
+      const rd=new FileReader();
+      rd.onload=()=>{const img=new Image();img.onload=()=>{const max=1200;let w=img.width,h=img.height;if(w>max||h>max){const r=Math.min(max/w,max/h);w=Math.round(w*r);h=Math.round(h*r);}const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);resolve(cv.toDataURL("image/jpeg",0.82));};img.onerror=reject;img.src=rd.result;};
+      rd.onerror=reject;rd.readAsDataURL(f);
+    });
+    const j=await postScout(`/api/robot-photo/${uploadTargetTeam}`,{dataUrl,caption});
+    serverState.dossier=j.dossier;toast("照片已保存");if(curTeam)renderDrawer();
+  }catch(e){toast("上传失败："+e.message);}
+}
+async function delRobotPhoto(n,url){
+  if(!confirm("删除这张实拍照片？"))return;
+  try{const j=await postScout(`/api/robot-photo/${n}/delete`,{url});serverState.dossier=j.dossier;toast("已删除照片");if(curTeam)renderDrawer();}catch(e){toast(e.message);}
 }
 
 function drawerTree(n){
@@ -1029,7 +1083,7 @@ $("gSearch").addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{
   const typing=["INPUT","TEXTAREA"].includes(document.activeElement.tagName);
   if(e.key==="/"&&!typing){e.preventDefault();$("gSearch").focus();}
-  if(e.key==="Escape"){if($("replayModal").classList.contains("open"))closeReplay();else if($("evModal").classList.contains("open"))closeAddEvent();else if($("cmpModal").classList.contains("open"))closeCompare();else if(curTeam)closeTeam();}
+  if(e.key==="Escape"){if($("lightbox").classList.contains("open"))$("lightbox").classList.remove("open");else if($("replayModal").classList.contains("open"))closeReplay();else if($("evModal").classList.contains("open"))closeAddEvent();else if($("cmpModal").classList.contains("open"))closeCompare();else if(curTeam)closeTeam();}
   if(e.key==="ArrowLeft"&&!typing&&curTeam&&navStack.length)navBack();
 });
 

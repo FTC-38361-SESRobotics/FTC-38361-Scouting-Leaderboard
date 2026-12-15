@@ -25,6 +25,9 @@ import analysis
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "ftc_data.json")
 SCOUT_PATH = os.path.join(BASE_DIR, "data", "scouting.json")
+DOSSIER_PATH = os.path.join(BASE_DIR, "data", "dossier.json")
+ROBOT_PUBLIC_DIR = os.path.join(BASE_DIR, "public", "robots")
+ROBOT_UPLOAD_DIR = os.path.join(BASE_DIR, "data", "robots")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 API = "https://api.ftcscout.org/rest/v1"
@@ -52,6 +55,7 @@ state = {
     "lastEventFetch": {},   # code -> ts
     "lastTeamFetch": 0,
     "scouting": {},
+    "dossier": {},
 }
 
 
@@ -408,10 +412,23 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(PUBLIC_DIR, "index.html"), "rb") as f:
                 return self.send_bytes(f.read(), "text/html; charset=utf-8")
 
+        if method == "GET" and path.startswith("/robots/"):
+            fname = os.path.basename(urllib.parse.unquote(path[len("/robots/"):]))
+            if not fname or fname.startswith("."):
+                return self.send_json({"error": "invalid"}, 400)
+            for folder in (ROBOT_UPLOAD_DIR, ROBOT_PUBLIC_DIR):
+                fp = os.path.join(folder, fname)
+                if os.path.isfile(fp):
+                    ext = os.path.splitext(fname)[1].lower()
+                    ctype = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext, "application/octet-stream")
+                    with open(fp, "rb") as f:
+                        return self.send_bytes(f.read(), ctype)
+            return self.send_json({"error": "image not found"}, 404)
+
         if path == "/api/data":
             with state_lock:
                 b, cfg = state["bundle"], state["config"]
-            payload = {"config": cfg, "scouting": state["scouting"], **self.status_payload()}
+            payload = {"config": cfg, "scouting": state["scouting"], "dossier": state["dossier"], **self.status_payload()}
             if qs.get("since") and qs["since"].replace(" ", "+") == b.get("updatedAt"):
                 payload["changed"] = False
             else:
@@ -521,6 +538,46 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"results": res})
             except Exception as exc:
                 return self.send_json({"results": [], "error": str(exc)}, 502)
+
+        if path.startswith("/api/robot-photo/") and method == "POST":
+            import base64
+            parts = path.strip("/").split("/")
+            num = parts[2] if len(parts) > 2 else ""
+            if not num.isdigit():
+                return self.send_json({"ok": False, "message": "invalid team"}, 400)
+            token = state["config"].get("scoutToken")
+            if token and self.headers.get("X-Scout-Token") != token:
+                return self.send_json({"ok": False, "message": "需要侦察口令"}, 403)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                if length > 6_000_000:
+                    return self.send_json({"ok": False, "message": "图片过大（请小于 4MB）"}, 413)
+                body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            except Exception:
+                return self.send_json({"ok": False, "message": "请求格式错误"}, 400)
+            with state_lock:
+                teams_map = state["dossier"].setdefault("teams", {})
+                td = teams_map.setdefault(num, {"photos": []})
+                photos = td.setdefault("photos", [])
+                if len(parts) > 3 and parts[3] == "delete":
+                    target = (body.get("url") or "").strip()
+                    td["photos"] = [x for x in photos if x.get("url") != target]
+                else:
+                    data_url = body.get("dataUrl") or ""
+                    caption = (body.get("caption") or f"#{num} 赛场实拍").strip()[:80]
+                    if ";base64," not in data_url or not data_url.startswith("data:image/"):
+                        return self.send_json({"ok": False, "message": "无效的图片数据"}, 400)
+                    hdr, b64 = data_url.split(";base64,", 1)
+                    ext = ".png" if "png" in hdr else ".webp" if "webp" in hdr else ".jpg"
+                    raw = base64.b64decode(b64)
+                    os.makedirs(ROBOT_UPLOAD_DIR, exist_ok=True)
+                    fname = f"{num}_{int(time.time())}{ext}"
+                    with open(os.path.join(ROBOT_UPLOAD_DIR, fname), "wb") as f:
+                        f.write(raw)
+                    photos.insert(0, {"url": f"/robots/{fname}", "caption": caption, "season": f"{state['config']['season']}-{str(state['config']['season']+1)[-2:]}", "uploaded": True})
+                save_json(DOSSIER_PATH, state["dossier"])
+                state["bundle"]["updatedAt"] = now_iso()
+            return self.send_json({"ok": True, "dossier": state["dossier"]})
 
         if path.startswith("/api/scout/") and method == "POST":
             parts = path.strip("/").split("/")
@@ -645,6 +702,7 @@ def main():
     state["bundle"].setdefault("updatedAt", None)
     state["bundle"]["season"] = cfg["season"]
     state["scouting"] = load_json(SCOUT_PATH, {})
+    state["dossier"] = load_json(DOSSIER_PATH, {"teams": {}})
     recompute_analysis(state["bundle"])
 
     threading.Thread(target=poller, daemon=True).start()
