@@ -3,259 +3,295 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#1e1b4b" />
+<meta name="theme-color" content="#0f172a" />
 <title>FTC 赛事侦察台 · FTCScout 实时数据</title>
 <style>
 :root{
-  --bg:#f4f6fb; --bg2:#eef2f9; --surface:#fff; --surface2:#f8fafc; --border:#e5e9f2;
+  --bg:#f5f7fa; --bg2:#ebeef5; --surface:#ffffff; --surface2:#f8fafc; --border:#e2e8f0; --border2:#cbd5e1;
   --text:#0f172a; --text2:#334155; --muted:#64748b; --faint:#94a3b8;
-  --primary:#4f46e5; --primary2:#6366f1; --primary-soft:#eef2ff;
-  --red:#e11d48; --red-soft:#fff1f2; --blue:#2563eb; --blue-soft:#eff6ff;
-  --green:#059669; --green-soft:#ecfdf5; --amber:#d97706; --amber-soft:#fffbeb;
-  --gold:#eab308; --gold-soft:rgba(234,179,8,.13);
-  --shadow-sm:0 1px 2px rgba(15,23,42,.05); --shadow:0 6px 24px -8px rgba(15,23,42,.12); --shadow-lg:0 24px 64px -16px rgba(15,23,42,.35);
-  --r:14px;
+  --primary:#3b5bdb; --primary2:#4c6ef5; --primary-soft:#edf2ff;
+  --red:#d6336c; --red-soft:#fff0f6; --blue:#228be6; --blue-soft:#e7f5ff;
+  --green:#0ca678; --green-soft:#e6fcf5; --amber:#d97706; --amber-soft:#fff9db;
+  --gold:#e6a800; --gold-soft:rgba(230,168,0,.11);
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04); --shadow:0 4px 16px -6px rgba(15,23,42,.08); --shadow-lg:0 20px 50px -16px rgba(15,23,42,.28);
+  --r:10px;
 }
 body.dark{
-  --bg:#0a0f1c; --bg2:#0e1526; --surface:#121a2b; --surface2:#172136; --border:#223049;
-  --text:#e8edf6; --text2:#cbd5e1; --muted:#8b9ab3; --faint:#62718c;
-  --primary:#818cf8; --primary2:#a5b4fc; --primary-soft:rgba(129,140,248,.14);
-  --red:#fb7185; --red-soft:rgba(251,113,133,.13); --blue:#60a5fa; --blue-soft:rgba(96,165,250,.13);
-  --green:#34d399; --green-soft:rgba(52,211,153,.13); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.13);
-  --shadow:0 8px 28px -10px rgba(0,0,0,.6); --shadow-lg:0 24px 64px -16px rgba(0,0,0,.8);
+  --bg:#0b101b; --bg2:#131b2c; --surface:#111827; --surface2:#172033; --border:#233046; --border2:#334155;
+  --text:#e6edf7; --text2:#cbd5e1; --muted:#8b9bb4; --faint:#5f6f8a;
+  --primary:#6c8cff; --primary2:#8aa4ff; --primary-soft:rgba(108,140,255,.13);
+  --red:#f06595; --red-soft:rgba(240,101,149,.13); --blue:#60a5fa; --blue-soft:rgba(96,165,250,.13);
+  --green:#38d9a9; --green-soft:rgba(56,217,169,.12); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.12);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.25); --shadow:0 6px 20px -8px rgba(0,0,0,.45); --shadow-lg:0 24px 56px -14px rgba(0,0,0,.75);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;position:relative;min-height:100vh}
 button{font-family:inherit} a{color:inherit}
 .nf{font-variant-numeric:tabular-nums}
-.hero{background:radial-gradient(1200px 400px at 10% -20%,#6366f1 0%,transparent 60%),radial-gradient(900px 400px at 100% 0%,#0ea5e9 0%,transparent 55%),linear-gradient(135deg,#0b1430,#1e1b4b);color:#fff;padding:18px 0 64px;position:relative}
-.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(to bottom,#000,transparent);pointer-events:none}
+.ico-svg{width:15px;height:15px;flex-shrink:0;display:inline-block;vertical-align:-2px}
+
+/* Fixed subtle FTC geometric watermark in background */
+.ftc-bg-wm{position:fixed;right:-60px;bottom:-60px;width:460px;height:460px;pointer-events:none;z-index:0;opacity:.045;color:var(--text)}
+body.dark .ftc-bg-wm{opacity:.055;color:#93c5fd}
+
+/* Header */
+.hero{background:linear-gradient(135deg,#0f172a 0%,#172554 100%);color:#fff;padding:18px 0 58px;position:relative;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.08)}
+.hero-wm{position:absolute;right:4%;top:-26px;width:280px;height:280px;opacity:.07;pointer-events:none;color:#fff}
 .wrap{max-width:1320px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#fbbf24,#f97316);display:grid;place-items:center;font-weight:900;font-size:13px;color:#1e1b4b;box-shadow:0 6px 18px rgba(249,115,22,.45)}
-.brand h1{margin:0;font-size:17px;font-weight:800}
-.brand p{margin:0;font-size:12px;color:#c7d2fe}
+.logo{width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center}
+.brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2px}
+.brand p{margin:0;font-size:12px;color:#94a3b8}
 .nav-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:12px;color:#e0e7ff;cursor:default}
-.dot{width:8px;height:8px;border-radius:50%;background:#34d399;animation:pulse 2s infinite;flex-shrink:0}
-.dot.busy{background:#fbbf24} .dot.err{background:#f43f5e;animation:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-.btn{border:0;border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:all .15s;white-space:nowrap}
-.btn:active{transform:scale(.97)} .btn:disabled{opacity:.55;cursor:wait}
-.btn-glass{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)} .btn-glass:hover{background:rgba(255,255,255,.2)}
-.btn-white{background:#fff;color:#312e81} .btn-white:hover{box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.btn-primary{background:var(--primary);color:#fff} .btn-primary:hover{filter:brightness(1.08)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.dot{width:7px;height:7px;border-radius:50%;background:#34d399;flex-shrink:0}
+.dot.busy{background:#fbbf24} .dot.err{background:#f43f5e}
+.btn{border:0;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:background .12s,border-color .12s,color .12s;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn-glass{background:rgba(255,255,255,.09);color:#e2e8f0;border:1px solid rgba(255,255,255,.16)} .btn-glass:hover{background:rgba(255,255,255,.16);color:#fff}
+.btn-white{background:#fff;color:#0f172a} .btn-white:hover{background:#f1f5f9}
+.btn-primary{background:var(--primary);color:#fff} .btn-primary:hover{background:var(--primary2)}
 .btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)} .btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
-.btn-sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
 .spin{display:inline-block;animation:sp 1s linear infinite} @keyframes sp{to{transform:rotate(360deg)}}
 
-.searchbar{margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.search-box{flex:1;min-width:240px;max-width:640px;position:relative}
-.search-box input{width:100%;padding:13px 16px 13px 44px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:14px;outline:none;transition:all .15s}
-.search-box input::placeholder{color:#c7d2fe}
-.search-box input:focus{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
-.search-box .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);opacity:.85}
-.kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.15);color:#e0e7ff}
-.suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);display:none;z-index:40;max-height:420px;overflow-y:auto}
+.searchbar{margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search-box{flex:1;min-width:240px;max-width:600px;position:relative}
+.search-box input{width:100%;padding:10px 38px 10px 38px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:13.5px;outline:none;transition:border-color .12s,background .12s}
+.search-box input::placeholder{color:#94a3b8}
+.search-box input:focus{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.search-box .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;display:flex}
+.kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.18);color:#94a3b8}
+.suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);display:none;z-index:40;max-height:400px;overflow-y:auto}
 .suggest.open{display:block}
-.sg-head{font-size:11px;font-weight:800;color:var(--muted);padding:8px 14px 4px;text-transform:uppercase;letter-spacing:.5px}
-.sg-item{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer}
+.sg-head{font-size:11px;font-weight:700;color:var(--muted);padding:8px 12px 4px;letter-spacing:.4px}
+.sg-item{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer}
 .sg-item:hover,.sg-item.active{background:var(--primary-soft)}
 
-.main{margin-top:-44px;padding-bottom:110px}
-.event-tabs{display:flex;gap:12px;margin-bottom:14px;overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
-.etab{flex:1 0 270px;max-width:420px;scroll-snap-align:start;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:13px 16px;text-align:left;cursor:pointer;box-shadow:var(--shadow);transition:all .18s;color:var(--text);position:relative;overflow:hidden}
-.etab:hover{transform:translateY(-2px);border-color:var(--primary2)}
-.etab.active{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),var(--shadow)}
-.etab.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--primary),#0ea5e9)}
-.etab .x{position:absolute;right:8px;bottom:8px;width:22px;height:22px;border-radius:6px;border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:13px;opacity:0;transition:opacity .15s}
+.main{margin-top:-38px;padding-bottom:96px;position:relative;z-index:1}
+.event-tabs{display:flex;gap:10px;margin-bottom:12px;overflow-x:auto;padding:2px 0 4px}
+.etab{flex:1 0 260px;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;text-align:left;cursor:pointer;box-shadow:var(--shadow-sm);transition:border-color .15s;color:var(--text);position:relative;overflow:hidden}
+.etab:hover{border-color:var(--border2)}
+.etab.active{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+.etab.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+.etab .x{position:absolute;right:8px;bottom:8px;width:22px;height:22px;border-radius:6px;border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:13px;opacity:0}
 .etab:hover .x{opacity:1} .etab .x:hover{background:var(--red-soft);color:var(--red)}
-.etab.add{flex:0 0 170px;display:grid;place-items:center;text-align:center;border-style:dashed;color:var(--muted);font-weight:800}
+.etab.add{flex:0 0 150px;display:grid;place-items:center;text-align:center;border-style:dashed;color:var(--muted);font-weight:600;font-size:13px}
 .etab-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:6px}
-.ecode{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--primary)}
-.sbadge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.ecode{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--primary)}
+.sbadge{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .sb-up{background:var(--amber-soft);color:var(--amber)} .sb-live{background:var(--green-soft);color:var(--green)} .sb-done{background:var(--primary-soft);color:var(--primary)}
-.ename{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ename{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .emeta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eprog{height:4px;border-radius:99px;background:var(--bg2);margin-top:8px;overflow:hidden}
-.eprog i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#0ea5e9)}
+.eprog{height:3px;border-radius:99px;background:var(--bg2);margin-top:8px;overflow:hidden}
+.eprog i{display:block;height:100%;background:var(--primary)}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;gap:12px;align-items:center;min-width:0}
-.kpi-ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
-.kpi-l{font-size:12px;color:var(--muted)} .kpi-v{font-size:20px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .kpi-s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi.clickable{cursor:pointer} .kpi.clickable:hover{border-color:var(--primary2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow-sm);min-width:0}
+.kpi-l{font-size:11.5px;color:var(--muted);font-weight:600}
+.kpi-v{font-size:20px;font-weight:800;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.kpi.clickable{cursor:pointer} .kpi.clickable:hover{border-color:var(--primary)}
 
-.nextcard{background:linear-gradient(135deg,var(--surface),var(--primary-soft));border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px;display:grid;grid-template-columns:170px 1fr 170px 1fr;gap:14px;align-items:center}
-.nextcard .lbl{font-size:11px;font-weight:800;color:var(--primary);letter-spacing:.6px;text-transform:uppercase}
-.winbar{height:8px;border-radius:99px;overflow:hidden;display:flex;background:var(--bg2);margin-top:6px}
+.nextcard{background:var(--surface);border:1px solid var(--primary);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:13px 16px;margin-bottom:12px;display:grid;grid-template-columns:170px 1fr 170px 1fr;gap:14px;align-items:center}
+.nextcard .lbl{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.5px}
+.winbar{height:6px;border-radius:99px;overflow:hidden;display:flex;background:var(--bg2);margin-top:6px}
 @media(max-width:860px){.nextcard{grid-template-columns:1fr;text-align:center}}
 
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.ptool{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface2)}
-.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
-.seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
-.seg button.on{background:var(--surface);color:var(--primary);box-shadow:var(--shadow-sm)}
-.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
-.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;transition:all .12s}
-.chip:hover{color:var(--text)} .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.chip .c{opacity:.7;margin-left:3px}
+.ptool{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border)}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
+.chip:hover{color:var(--text);border-color:var(--border2)} .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip .c{opacity:.75;margin-left:4px;font-weight:500}
 .hint{font-size:12px;color:var(--muted)}
-.tfilter{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12.5px;outline:none;width:180px}
+.tfilter{padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font-size:12.5px;outline:none;width:180px}
 .tfilter:focus{border-color:var(--primary)}
 
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
-th{position:sticky;top:0;background:var(--surface2);color:var(--muted);font-size:11.5px;font-weight:800;letter-spacing:.3px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+th{position:sticky;top:0;background:var(--surface2);color:var(--muted);font-size:11.5px;font-weight:700;text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{color:var(--primary)} th.r,td.r{text-align:right} th.c,td.c{text-align:center}
 td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
-tbody tr{transition:background .1s;cursor:pointer}
+tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--primary-soft)}
 tr.mine{background:var(--gold-soft)} tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
-.rank{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;font-weight:800;font-size:13px;background:var(--surface2);border:1px solid var(--border)}
-.rank.g1{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#78350f;border:0}
-.rank.g2{background:linear-gradient(135deg,#e5e7eb,#9ca3af);color:#1f2937;border:0}
-.rank.g3{background:linear-gradient(135deg,#fed7aa,#c2410c);color:#fff;border:0}
+.rank{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:6px;font-weight:700;font-size:12.5px;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.rank.g1{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.rank.g2{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
+.rank.g3{background:#ffedd5;color:#9a3412;border-color:#fdba74}
+body.dark .rank.g1{background:rgba(251,191,36,.18);color:#fbbf24;border-color:rgba(251,191,36,.35)}
+body.dark .rank.g2{background:rgba(148,163,184,.18);color:#cbd5e1;border-color:rgba(148,163,184,.35)}
+body.dark .rank.g3{background:rgba(251,146,60,.18);color:#fb923c;border-color:rgba(251,146,60,.35)}
+
 .tcell{display:flex;align-items:center;gap:10px;min-width:210px}
-.av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:11px;color:#fff;flex-shrink:0;letter-spacing:-.3px;overflow:hidden}
-.av img{width:100%;height:100%;object-fit:cover}
-.tnum{font-weight:800;color:var(--primary)} .tname{font-weight:700} .tsub{font-size:11.5px;color:var(--muted)}
-.tier{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tbadge{min-width:50px;height:26px;padding:0 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);display:inline-grid;place-items:center;font-weight:700;font-size:12px;color:var(--primary);flex-shrink:0}
+.tbadge.mine{border-color:var(--gold);color:var(--amber);background:var(--gold-soft)}
+.tname{font-weight:600;color:var(--text)} .tsub{font-size:11.5px;color:var(--muted)}
+.my-tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--gold-soft);color:var(--amber);border:1px solid rgba(230,168,0,.35);margin-left:5px;vertical-align:1px}
+.tier{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}
 .t1{background:var(--red-soft);color:var(--red)} .t2{background:var(--amber-soft);color:var(--amber)} .t3{background:var(--blue-soft);color:var(--blue)} .t0{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
-.mbar{display:flex;align-items:center;gap:8px;min-width:130px}
-.mbar .track{flex:1;height:7px;border-radius:99px;background:var(--bg2);overflow:hidden}
-.mbar .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),#0ea5e9)}
-.mbar .v{font-weight:800;min-width:40px;text-align:right}
-.stack{display:flex;height:7px;border-radius:99px;overflow:hidden;background:var(--bg2);min-width:90px}
-.stack .a{background:#f59e0b} .stack .d{background:#6366f1}
-.evp{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);margin:1px 3px 1px 0;white-space:nowrap}
+.mbar{display:flex;align-items:center;gap:8px;min-width:128px}
+.mbar .track{flex:1;height:6px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.mbar .fill{height:100%;border-radius:99px;background:var(--primary)}
+.mbar .v{font-weight:700;min-width:40px;text-align:right}
+.stack{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--bg2);min-width:88px}
+.stack .a{background:#f59e0b} .stack .d{background:var(--primary)}
+.evp{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);margin:1px 3px 1px 0;white-space:nowrap}
 .evp.multi{background:var(--green-soft);color:var(--green);border-color:transparent}
-.cmp-btn{border:1px solid var(--border);background:var(--surface);color:var(--muted);width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:900;font-size:14px;display:grid;place-items:center;transition:all .12s}
+.cmp-btn{border:1px solid var(--border);background:var(--surface);color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer;font-weight:700;font-size:13px;display:grid;place-items:center}
 .cmp-btn:hover{border-color:var(--primary);color:var(--primary)} .cmp-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.empty{padding:48px 20px;text-align:center;color:var(--muted)} .empty .big{font-size:34px;margin-bottom:6px}
+.empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:13.5px}
 @media(max-width:760px){.hide-sm{display:none}}
 
 .mlist{padding:14px;display:grid;gap:8px}
-.mgroup{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.6px;margin:10px 2px 2px}
-.mcard{display:grid;grid-template-columns:110px 1fr 150px 1fr;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
-.mcard.mine{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
+.mgroup{font-size:12px;font-weight:700;color:var(--muted);margin:10px 2px 2px}
+.mcard{display:grid;grid-template-columns:108px 1fr 146px 1fr;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface2)}
+.mcard.mine{border-color:var(--gold)}
 .ally{display:flex;gap:6px;flex-wrap:wrap} .ally.red{justify-content:flex-end}
-.tchip{border:1px solid var(--border);background:var(--surface);padding:4px 9px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--text);transition:transform .1s}
-.tchip:hover{transform:translateY(-1px)}
-.tchip.red{color:var(--red);border-color:rgba(225,29,72,.3)} .tchip.blue{color:var(--blue);border-color:rgba(37,99,235,.3)}
+.tchip{border:1px solid var(--border);background:var(--surface);padding:3px 9px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--text)}
+.tchip:hover{border-color:var(--primary)}
+.tchip.red{color:var(--red);border-color:rgba(214,51,108,.3)} .tchip.blue{color:var(--blue);border-color:rgba(34,139,230,.3)}
 .tchip.me{box-shadow:0 0 0 2px var(--gold)} .tchip.win{background:var(--green-soft)}
-.score{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:17px}
-.score .s{padding:3px 10px;border-radius:8px} .score .s.w{background:var(--green-soft)}
-.ssub{font-size:11px;color:var(--muted);text-align:center;font-weight:600}
+.score{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px}
+.score .s{padding:2px 8px;border-radius:6px} .score .s.w{background:var(--green-soft)}
+.ssub{font-size:11px;color:var(--muted);text-align:center;font-weight:500}
 .pred-ok{color:var(--green)} .pred-bad{color:var(--red)}
 @media(max-width:820px){.mcard{grid-template-columns:1fr;text-align:center}.ally,.ally.red{justify-content:center}}
 
 .agrid{padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.acard{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface2);cursor:pointer;display:flex;gap:12px;align-items:center;transition:all .15s}
-.acard:hover{border-color:var(--primary2);transform:translateY(-2px)}
-.amedal{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex-shrink:0}
-.at{font-size:11.5px;font-weight:800;color:var(--amber)}
+.acard{border:1px solid var(--border);border-radius:9px;padding:11px 13px;background:var(--surface2);cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.acard:hover{border-color:var(--primary)}
+.at{font-size:11.5px;font-weight:700;color:var(--amber)}
 
 .chart-wrap{padding:16px}
 .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
-.lg{display:inline-flex;align-items:center;gap:6px} .lg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lg{display:inline-flex;align-items:center;gap:6px} .lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
 svg text{font-family:inherit}
 .pt{cursor:pointer} .pt:hover circle{stroke-width:3}
-.tooltip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:var(--shadow-lg);z-index:90;display:none;max-width:270px}
+.tooltip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:12px;box-shadow:var(--shadow-lg);z-index:90;display:none;max-width:260px}
 
-.backdrop{position:fixed;inset:0;background:rgba(2,6,23,.55);backdrop-filter:blur(4px);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+/* Drawer */
+.backdrop{position:fixed;inset:0;background:rgba(15,23,42,.52);z-index:60;opacity:0;pointer-events:none;transition:opacity .16s}
 .backdrop.open{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;height:100%;width:min(820px,100vw);background:var(--surface);z-index:61;transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(820px,100vw);background:var(--surface);z-index:61;transform:translateX(100%);transition:transform .2s ease-out;display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
 .drawer.open{transform:none}
-.dh{padding:16px 22px 0;background:linear-gradient(135deg,#0b1430,#312e81);color:#fff}
+.dh{padding:16px 22px 0;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;position:relative;overflow:hidden}
 .dh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.dh-id{display:flex;gap:14px;align-items:center;min-width:0}
-.dh .av{width:56px;height:56px;border-radius:16px;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
-.dh h2{margin:0;font-size:22px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dh .meta{font-size:12px;color:#c7d2fe}
+.dh-id{display:flex;gap:12px;align-items:center;min-width:0}
+.dh-num{padding:6px 12px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:17px;flex-shrink:0}
+.dh h2{margin:0;font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh .meta{font-size:12px;color:#94a3b8}
 .dh-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
-.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:15px;display:grid;place-items:center}
-.icon-btn:hover{background:rgba(255,255,255,.22)} .icon-btn.on{background:rgba(255,255,255,.38)}
+.icon-btn{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;height:32px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.icon-btn:hover{background:rgba(255,255,255,.18);color:#fff} .icon-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .dtabs{display:flex;gap:2px;margin-top:14px;overflow-x:auto}
-.dtabs button{background:transparent;border:0;color:#c7d2fe;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;border-radius:10px 10px 0 0;white-space:nowrap}
-.dtabs button.on{background:var(--surface);color:var(--primary)}
+.dtabs button{background:transparent;border:0;color:#94a3b8;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+.dtabs button:hover{color:#fff}
+.dtabs button.on{background:var(--surface);color:var(--primary);font-weight:700}
 .db{flex:1;overflow-y:auto;padding:18px 22px 40px}
-.crumbs{font-size:12px;color:#a5b4fc;margin-bottom:6px;min-height:18px}
+.crumbs{font-size:12px;color:#93c5fd;margin-bottom:6px;min-height:16px}
 .crumbs span{cursor:pointer;text-decoration:underline dotted}
 .scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.sc{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 13px}
-.sc .l{font-size:11.5px;color:var(--muted)} .sc .v{font-size:22px;font-weight:900;line-height:1.25} .sc .s{font-size:11px;color:var(--muted)}
-.pctl{height:5px;border-radius:99px;background:var(--bg2);margin-top:6px;overflow:hidden} .pctl i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#10b981)}
-.h3{font-size:14px;font-weight:900;margin:18px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.h3 small{font-size:12px;color:var(--muted);font-weight:600}
-.insight{border:1px solid var(--border);background:linear-gradient(135deg,var(--primary-soft),transparent);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--text2)}
+.sc{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:11px 13px}
+.sc .l{font-size:11.5px;color:var(--muted)} .sc .v{font-size:21px;font-weight:800;line-height:1.25} .sc .s{font-size:11px;color:var(--muted)}
+.pctl{height:4px;border-radius:99px;background:var(--bg2);margin-top:6px;overflow:hidden} .pctl i{display:block;height:100%;background:var(--primary)}
+.h3{font-size:13.5px;font-weight:700;margin:18px 0 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text)}
+.h3 small{font-size:12px;color:var(--muted);font-weight:500}
+.insight{border:1px solid var(--border);border-left:3px solid var(--primary);background:var(--surface2);border-radius:8px;padding:10px 13px;font-size:13px;color:var(--text2)}
 .insight b{color:var(--text)}
 .mini td,.mini th{padding:7px 10px;font-size:12.5px} .mini tbody tr{cursor:default}
-.tag{display:inline-block;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;margin:0 6px 6px 0;background:var(--amber-soft);color:var(--amber)}
-.tree-box{border:1px solid var(--border);border-radius:14px;background:var(--surface2);overflow:auto}
+.tag{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;margin:0 6px 6px 0;background:var(--amber-soft);color:var(--amber)}
+.tree-box{border:1px solid var(--border);border-radius:10px;background:var(--surface2);overflow:auto}
 .tree-box svg{display:block}
 .leaf{cursor:pointer} .leaf:hover .lbg{fill:var(--primary-soft);stroke:var(--primary)}
-.link{fill:none;opacity:.55}
+.link{fill:none;opacity:.5}
 .tree-legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin:0 0 10px}
-.sk{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--bg2),var(--surface2),var(--bg2));background-size:200% 100%;animation:skm 1.2s infinite;margin:10px 0}
-@keyframes skm{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk{height:14px;border-radius:6px;background:var(--bg2);margin:10px 0}
 
-.tray{position:fixed;left:50%;bottom:18px;transform:translate(-50%,160%);background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:55;transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 24px);flex-wrap:wrap}
+/* Compare tray & modals */
+.tray{position:fixed;left:50%;bottom:16px;transform:translate(-50%,160%);background:var(--surface);border:1px solid var(--border2);border-radius:12px;box-shadow:var(--shadow-lg);padding:9px 12px;display:flex;align-items:center;gap:10px;z-index:55;transition:transform .2s ease-out;max-width:calc(100vw - 24px);flex-wrap:wrap}
 .tray.show{transform:translate(-50%,0)}
-.tray-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border-radius:10px;font-weight:800;font-size:12.5px;color:#fff}
-.tray-chip button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:6px;width:20px;height:20px;cursor:pointer;font-weight:900}
-.modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto;background:rgba(2,6,23,.6);backdrop-filter:blur(4px)}
+.tray-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:7px;font-weight:700;font-size:12.5px;color:#fff;cursor:pointer}
+.tray-chip button{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:4px;width:18px;height:18px;cursor:pointer;font-weight:700}
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto;background:rgba(15,23,42,.58)}
 .modal.open{display:flex}
-.mbox{background:var(--surface);border-radius:18px;width:min(1100px,100%);box-shadow:var(--shadow-lg);overflow:hidden;animation:pop .2s ease}
-.mbox.sm{width:min(640px,100%)}
-@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
-.mhead{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:var(--surface2)}
-.mhead h3{margin:0;font-size:17px;font-weight:900}
-.mbody{padding:18px 20px 26px}
-.inp{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:14px;outline:none}
-.inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.mbox{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:min(1080px,100%);box-shadow:var(--shadow-lg);overflow:hidden}
+.mbox.sm{width:min(620px,100%)}
+.mhead{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:var(--surface2)}
+.mhead h3{margin:0;font-size:16px;font-weight:700}
+.mbody{padding:16px 18px 24px}
+.inp{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13.5px;outline:none}
+.inp:focus{border-color:var(--primary)}
 .evres{display:grid;gap:6px;margin-top:12px;max-height:55vh;overflow-y:auto}
-.evrow{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:var(--surface2)}
+.evrow{display:flex;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:9px;cursor:pointer;background:var(--surface2)}
 .evrow:hover{border-color:var(--primary)} .evrow.added{opacity:.6;cursor:default}
 .cmp-heads{display:grid;gap:10px;margin-bottom:16px}
-.ch{border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;position:relative;overflow:hidden;cursor:pointer;min-width:0}
-.ch::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
-.cmp-grid{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:18px}
+.ch{border:1px solid var(--border);border-radius:10px;padding:11px 12px;display:flex;gap:10px;align-items:center;position:relative;overflow:hidden;cursor:pointer;min-width:0}
+.ch::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.cmp-grid{display:grid;grid-template-columns:minmax(280px,370px) 1fr;gap:18px}
 @media(max-width:860px){.cmp-grid{grid-template-columns:1fr}}
-.metric-row{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border)}
+.metric-row{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--border)}
 .metric-row:last-child{border-bottom:0}
-.mr-l{font-size:12.5px;font-weight:700;color:var(--text2)}
+.mr-l{font-size:12.5px;font-weight:600;color:var(--text2)}
 .mr-bars{display:grid;gap:4px}
-.mr-bar{display:grid;grid-template-columns:1fr 54px;gap:8px;align-items:center;font-size:12px}
-.mr-bar .tr{height:9px;border-radius:99px;background:var(--bg2);overflow:hidden} .mr-bar .fl{height:100%;border-radius:99px}
-.mr-bar .vv{font-weight:800;text-align:right} .mr-bar .vv.best::after{content:" ★";color:var(--gold)}
-.verdict{display:grid;gap:6px} .verdict div{padding:8px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:13px}
-.toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-150%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:100;transition:transform .25s;box-shadow:var(--shadow-lg);max-width:90vw}
+.mr-bar{display:grid;grid-template-columns:1fr 56px;gap:8px;align-items:center;font-size:12px}
+.mr-bar .tr{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden} .mr-bar .fl{height:100%;border-radius:99px}
+.mr-bar .vv{font-weight:700;text-align:right} .mr-bar .vv.best{color:var(--primary)}
+.verdict{display:grid;gap:6px} .verdict div{padding:8px 11px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:13px}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-150%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;z-index:100;transition:transform .2s;box-shadow:var(--shadow-lg);max-width:90vw;border:1px solid rgba(255,255,255,.12)}
 .toast.show{transform:translate(-50%,0)}
 footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
 </style>
 </head>
 <body>
+
+<!-- Subtle geometric FTC watermark (Triangle + Circle + Square + FTC) -->
+<svg class="ftc-bg-wm" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+  <polygon points="86,42 132,120 40,120" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="176" cy="82" r="38" stroke="currentColor" stroke-width="10"/>
+  <rect x="64" y="138" width="76" height="76" rx="6" stroke="currentColor" stroke-width="10"/>
+  <text x="158" y="198" fill="currentColor" font-size="44" font-weight="800" letter-spacing="2">FTC</text>
+</svg>
+
 <header class="hero">
+  <svg class="hero-wm" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+    <polygon points="86,42 132,120 40,120" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="176" cy="82" r="38" stroke="currentColor" stroke-width="9"/>
+    <rect x="64" y="138" width="76" height="76" rx="6" stroke="currentColor" stroke-width="9"/>
+    <text x="158" y="198" fill="currentColor" font-size="42" font-weight="800" letter-spacing="2">FTC</text>
+  </svg>
   <div class="wrap">
     <div class="nav">
-      <div class="brand"><div class="logo">FTC</div><div><h1 id="appTitle">FTC 赛事侦察台</h1><p id="appSub">数据源 FTCScout API · 实时同步</p></div></div>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+            <polygon points="12,5 19,17 5,17" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="25" cy="12" r="6" stroke="#ef4444" stroke-width="2.6"/>
+            <rect x="11" y="20" width="12" height="12" rx="1.5" stroke="#38bdf8" stroke-width="2.6"/>
+          </svg>
+        </div>
+        <div><h1 id="appTitle">FTC 赛事侦察台</h1><p id="appSub">数据源 FTCScout API · 实时同步</p></div>
+      </div>
       <div class="nav-actions">
         <span class="pill" id="syncPill" title=""><span class="dot" id="syncDot"></span><span id="syncText">连接中…</span></span>
-        <button class="btn btn-glass" id="refreshBtn" onclick="triggerRefresh()">⟳ 刷新</button>
-        <a class="btn btn-glass" href="/api/download/word" onclick="toast('正在根据最新数据生成 Word…')">⬇ Word</a>
-        <button class="btn btn-glass" onclick="toggleTheme()" id="themeBtn" title="切换主题">🌙</button>
+        <button class="btn btn-glass" id="refreshBtn" onclick="triggerRefresh()">刷新</button>
+        <a class="btn btn-glass" href="/api/download/word" onclick="toast('正在生成 Word 报告…')">导出 Word</a>
+        <button class="btn btn-glass" onclick="toggleTheme()" id="themeBtn">浅色</button>
       </div>
     </div>
     <div class="searchbar">
       <div class="search-box">
-        <span class="ico">🔍</span>
+        <span class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
         <input id="gSearch" autocomplete="off" placeholder="搜索任意队伍：队号 / 队名 / 城市（本地 + FTCScout 全球）" />
         <span class="kbd">/</span>
         <div class="suggest" id="suggest"></div>
       </div>
-      <button class="btn btn-white" onclick="openTeam(myTeam)">⭐ 我的队伍 <span id="myTeamLbl"></span></button>
+      <button class="btn btn-white" onclick="openTeam(myTeam)">我的队伍 <span id="myTeamLbl" class="nf"></span></button>
     </div>
   </div>
 </header>
@@ -269,7 +305,7 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
     <div class="filters" id="filters"></div>
     <div id="content"><div style="padding:16px"><div class="sk"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:85%"></div></div></div>
   </section>
-  <footer>点击任意队伍查看档案 · 关系树 · 实力对比 ｜ 快捷键 <b>/</b> 搜索 · <b>Esc</b> 关闭 · <b>←</b> 档案返回 ｜ 数据来自 <a href="https://ftcscout.org" target="_blank">FTCScout</a></footer>
+  <footer>点击任意队伍查看档案、关系树与实力对比 ｜ 快捷键 <b>/</b> 搜索 · <b>Esc</b> 关闭 · <b>←</b> 档案返回 ｜ 数据源 <a href="https://ftcscout.org" target="_blank">FTCScout</a></footer>
 </div></main>
 
 <div class="backdrop" id="backdrop" onclick="closeTeam()"></div>
@@ -277,12 +313,12 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
   <div class="dh">
     <div class="crumbs" id="crumbs"></div>
     <div class="dh-top">
-      <div class="dh-id"><div class="av" id="dAv"></div><div style="min-width:0"><div class="meta" id="dMeta"></div><h2 id="dName"></h2><div class="meta" id="dLoc"></div></div></div>
+      <div class="dh-id"><div class="dh-num nf" id="dNum"></div><div style="min-width:0"><div class="meta" id="dMeta"></div><h2 id="dName"></h2><div class="meta" id="dLoc"></div></div></div>
       <div class="dh-actions">
-        <button class="icon-btn" id="dCmpBtn" title="加入对比" onclick="toggleCompare(curTeam)">⚖</button>
-        <button class="icon-btn" id="dStarBtn" title="设为我的队伍" onclick="setMyTeam(curTeam)">☆</button>
-        <button class="icon-btn" title="复制分享链接" onclick="copyLink()">🔗</button>
-        <button class="icon-btn" title="从 FTCScout 刷新该队" onclick="refreshTeam()">⟳</button>
+        <button class="icon-btn" id="dCmpBtn" onclick="toggleCompare(curTeam)">对比</button>
+        <button class="icon-btn" id="dStarBtn" onclick="setMyTeam(curTeam)">设为己队</button>
+        <button class="icon-btn" onclick="copyLink()">链接</button>
+        <button class="icon-btn" onclick="refreshTeam()">刷新</button>
         <button class="icon-btn" title="关闭 (Esc)" onclick="closeTeam()">✕</button>
       </div>
     </div>
@@ -292,28 +328,28 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
 </aside>
 
 <div class="tray" id="tray">
-  <span style="font-size:12px;font-weight:800;color:var(--muted)">⚖ 对比栏</span>
+  <span style="font-size:12px;font-weight:700;color:var(--muted)">对比栏</span>
   <div id="trayChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <button class="btn btn-primary btn-sm" onclick="openCompare()">开始对比</button>
   <button class="btn btn-ghost btn-sm" onclick="clearCompare()">清空</button>
 </div>
 
 <div class="modal" id="cmpModal" onclick="if(event.target===this)closeCompare()">
-  <div class="mbox"><div class="mhead"><h3>⚖ 队伍实力对比</h3><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="copyCompareLink()">🔗 复制链接</button><button class="btn btn-ghost btn-sm" onclick="closeCompare()">关闭</button></div></div><div class="mbody" id="cmpBody"></div></div>
+  <div class="mbox"><div class="mhead"><h3>队伍实力对比</h3><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="copyCompareLink()">复制链接</button><button class="btn btn-ghost btn-sm" onclick="closeCompare()">关闭</button></div></div><div class="mbody" id="cmpBody"></div></div>
 </div>
 
 <div class="modal" id="evModal" onclick="if(event.target===this)closeAddEvent()">
-  <div class="mbox sm"><div class="mhead"><h3>＋ 添加赛事（FTCScout 搜索）</h3><button class="btn btn-ghost btn-sm" onclick="closeAddEvent()">关闭</button></div>
+  <div class="mbox sm"><div class="mhead"><h3>添加赛事（FTCScout 搜索）</h3><button class="btn btn-ghost btn-sm" onclick="closeAddEvent()">关闭</button></div>
     <div class="mbody">
       <input class="inp" id="evSearch" placeholder="输入城市 / 赛事名 / 代码，例如 China、Shanghai、CNCMP…" autocomplete="off" />
-      <div class="tsub" style="margin-top:6px">搜索结果直接来自 FTCScout，点击即可加入追踪；服务会自动拉取参赛队伍、赛程、比分与奖项。</div>
+      <div class="tsub" style="margin-top:6px">搜索结果直接来自 FTCScout，点击即可加入追踪并自动同步赛程与队伍。</div>
       <div class="evres" id="evRes"></div>
     </div>
   </div>
 </div>
 
 <div class="modal" id="replayModal" onclick="if(event.target===this)closeReplay()">
-  <div class="mbox sm"><div class="mhead"><h3 id="rpTitle">📺 比赛回放 / 斗鱼直播</h3><button class="btn btn-ghost btn-sm" onclick="closeReplay()">关闭</button></div>
+  <div class="mbox sm"><div class="mhead"><h3 id="rpTitle">比赛回放与直播</h3><button class="btn btn-ghost btn-sm" onclick="closeReplay()">关闭</button></div>
     <div class="mbody" id="rpBody"></div>
   </div>
 </div>
@@ -322,10 +358,9 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
 <div class="toast" id="toast"></div>
 
 <script>
-/* ============ constants & state ============ */
-const AWARD={Winner:["冠军联盟","🏆"],Finalist:["亚军联盟","🥈"],Inspire:["启迪奖","🌟"],Think:["思索奖","📘"],Connect:["联结奖","🤝"],Innovate:["创新奖","💡"],Control:["控制奖","🎮"],Design:["设计奖","📐"],Motivate:["激励奖","🔥"],Reach:["拓展奖","📣"],Sustain:["持续奖","🌱"],JudgesChoice:["评委选择奖","⚖️"]};
-const PALETTE=["#4f46e5","#e11d48","#059669","#d97706"];
-const TIERCOL={T1:"#e11d48",T2:"#d97706",T3:"#2563eb",T0:"#94a3b8"};
+const AWARD={Winner:"冠军联盟",Finalist:"亚军联盟",Inspire:"启迪奖 Inspire",Think:"思索奖 Think",Connect:"联结奖 Connect",Innovate:"创新奖 Innovate",Control:"控制奖 Control",Design:"设计奖 Design",Motivate:"激励奖 Motivate",Reach:"拓展奖 Reach",Sustain:"持续奖 Sustain",JudgesChoice:"评委选择奖"};
+const PALETTE=["#3b5bdb","#d6336c","#0ca678","#d97706"];
+const TIERCOL={T1:"#d6336c",T2:"#d97706",T3:"#228be6",T0:"#94a3b8"};
 let D=null, CFG=null, lastUpdated=null, serverState={};
 let ev=null, view="rank", filt="ALL", tq="";
 let sortCol="default", sortAsc=true;
@@ -335,15 +370,12 @@ let curTeam=null, dTab="overview", navStack=[];
 let treeFilter={partner:true,opponent:true,co:true};
 let cache={}, remoteTeams={};
 
-/* ============ utils ============ */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(v,d=1)=>(v===null||v===undefined||isNaN(v))?"—":Number(v).toFixed(d);
 const debounce=(fn,ms)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>fn(...a),ms);};};
-function hue(n){return (n*137.508)%360;}
-function avStyle(n){const h=hue(n);return `background:linear-gradient(135deg,hsl(${h},70%,52%),hsl(${(h+40)%360},72%,40%))`;}
-function avatar(n,size){const s=size?`;width:${size}px;height:${size}px;border-radius:${size/3.2}px;font-size:${Math.max(9,size/3.3)}px`:"";return `<div class="av" style="${avStyle(n)}${s}">${String(n).slice(-3)}</div>`;}
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+function teamBadge(n){return `<span class="tbadge nf ${n===myTeam?'mine':''}">#${n}</span>`;}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400);}
 function ago(iso){if(!iso)return "—";const s=(Date.now()-new Date(iso))/1000;if(s<60)return "刚刚";if(s<3600)return Math.floor(s/60)+" 分钟前";if(s<86400)return Math.floor(s/3600)+" 小时前";return Math.floor(s/86400)+" 天前";}
 const S=()=>CFG?.season||2026;
 function team(n){return D?.teams?.[String(n)]||remoteTeams[String(n)]||{};}
@@ -357,8 +389,8 @@ function power(n){const a=opr(n);if(a!=null)return a;const b=oprP(n);return b!=n
 function tier(n){
   const a=opr(n),b=oprP(n);
   if(a!=null){if(a>=80)return{k:"T1",l:"T1 顶级",c:"t1"};if(a>=50)return{k:"T2",l:"T2 强队",c:"t2"};return{k:"T3",l:"T3 中坚",c:"t3"};}
-  if(b!=null){if(b>=120)return{k:"T1",l:"T1 往季劲旅*",c:"t1"};if(b>=75)return{k:"T2",l:"T2 往季强队*",c:"t2"};return{k:"T3",l:"T3 往季*",c:"t3"};}
-  return{k:"T0",l:"新队待首秀",c:"t0"};
+  if(b!=null){if(b>=120)return{k:"T1",l:"T1 往季*",c:"t1"};if(b>=75)return{k:"T2",l:"T2 往季*",c:"t2"};return{k:"T3",l:"T3 往季*",c:"t3"};}
+  return{k:"T0",l:"待首秀",c:"t0"};
 }
 function codes(){return (CFG?.events||[]).filter(c=>D?.events?.[c]);}
 function E(c){return D?.events?.[c]||{};}
@@ -380,15 +412,9 @@ function matchResult(m,n){if(!m.hasBeenPlayed)return null;const me=(m.teams||[])
 function eventStats(n,c){return (E(c).teams||[]).find(t=>t.teamNumber===n)?.stats||null;}
 function seasonRecord(n){let w=0,l=0,t=0;for(const e of team(n).seasonEvents||[]){const s=e.stats;if(s){w+=s.wins||0;l+=s.losses||0;t+=s.ties||0;}}return{w,l,t,games:w+l+t,rate:(w+l+t)?w/(w+l+t):null};}
 function allianceOf(m,side){return (m.teams||[]).filter(t=>t.alliance===side).map(t=>t.teamNumber);}
-function predict(m){
-  const r=allianceOf(m,"Red"),b=allianceOf(m,"Blue");
-  const sum=a=>a.reduce((s,n)=>s+(power(n)??20),0);
-  const pr=sum(r),pb=sum(b);const pRed=1/(1+Math.exp(-(pr-pb)/22));
-  return{pr,pb,pRed};
-}
+function predict(m){const r=allianceOf(m,"Red"),b=allianceOf(m,"Blue"),sum=a=>a.reduce((s,n)=>s+(power(n)??20),0),pr=sum(r),pb=sum(b);return{pr,pb,pRed:1/(1+Math.exp(-(pr-pb)/22))};}
 function dateFmt(s){if(!s)return "";const d=new Date(s);return `${d.getMonth()+1}月${d.getDate()}日`;}
 
-/* ============ relations ============ */
 function relations(n){
   if(cache["r"+n])return cache["r"+n];
   const P={},O={};
@@ -409,7 +435,6 @@ function relations(n){
   return cache["r"+n]={partners:Object.values(P).sort(sf),opps:Object.values(O).sort(sf),co:co.sort((a,b)=>((power(b.n)??-1)-(power(a.n)??-1)))};
 }
 
-/* ============ data ============ */
 async function loadData(force){
   try{
     const r=await fetch("/api/data"+(lastUpdated&&!force?"?since="+encodeURIComponent(lastUpdated):""),{cache:"no-store"});
@@ -422,49 +447,47 @@ async function loadData(force){
     if(!ev||(ev!=="ALL"&&!cs.includes(ev)))ev=cs.includes(localStorage.getItem("ftc_ev"))?localStorage.getItem("ftc_ev"):(cs[0]||"ALL");
     if(!readHash._done){readHash();readHash._done=true;}
     renderAll();if(curTeam&&(dTab!=="scout"||force))renderDrawer();
-  }catch(e){$("syncText").textContent="服务连接失败";$("syncDot").className="dot err";}
+  }catch(e){$("syncText").textContent="连接失败";$("syncDot").className="dot err";}
 }
 function updateSyncPill(){
-  const s=serverState;const dot=$("syncDot");
-  dot.className="dot"+(s.refreshing?" busy":s.lastError?" err":"");
+  const s=serverState;
+  $("syncDot").className="dot"+(s.refreshing?" busy":s.lastError?" err":"");
   const live=codes().some(c=>E(c).meta?.status==="live");
   $("syncText").textContent=s.refreshing?(s.refreshNote||"同步中…"):`${live?"LIVE · ":""}${ago(lastUpdated)}更新`;
-  $("syncPill").title=(s.lastError?"最近错误："+s.lastError+"\n":"")+`数据更新时间 ${lastUpdated||"—"}\n${live?"有赛事进行中：每 60 秒自动同步":"空闲：每 15 分钟自动同步"}`;
+  $("syncPill").title=(s.lastError?"最近错误："+s.lastError+"\n":"")+`数据更新于 ${lastUpdated||"—"}`;
 }
 async function triggerRefresh(){
-  const b=$("refreshBtn");b.disabled=true;b.innerHTML='<span class="spin">⟳</span> 同步中';
+  const b=$("refreshBtn");b.disabled=true;b.textContent="同步中…";
   try{const r=await fetch("/api/refresh?full=1",{method:"POST"});const j=await r.json();
-    if(r.ok){toast("✅ 已从 FTCScout 拉取最新数据");await loadData(true);}else toast("⏳ "+(j.message||"刷新失败"));
-  }catch(e){toast("⚠️ 刷新失败");}
-  b.disabled=false;b.textContent="⟳ 刷新";
+    if(r.ok){toast("已从 FTCScout 同步最新数据");await loadData(true);}else toast(j.message||"刷新失败");
+  }catch(e){toast("刷新失败");}
+  b.disabled=false;b.textContent="刷新";
 }
 
-/* ============ hash ============ */
 function writeHash(){
   const p=[];if(ev)p.push("ev="+ev);if(view!=="rank")p.push("view="+view);
   if(curTeam){p.push("team="+curTeam);if(dTab!=="overview")p.push("tab="+dTab);}
   history.replaceState(null,"","#"+p.join("&"));
 }
 function readHash(){
-  const h=location.hash;const g=k=>(h.match(new RegExp(k+"=([^&]+)"))||[])[1];
+  const h=location.hash,g=k=>(h.match(new RegExp(k+"=([^&]+)"))||[])[1];
   if(g("ev")&&(g("ev")==="ALL"||codes().includes(g("ev"))))ev=g("ev");
   if(g("view"))view=g("view");
   if(g("compare")){compare=g("compare").split(",").map(Number).filter(Boolean).slice(0,4);setTimeout(openCompare,50);}
   if(g("team")){const t=g("tab");setTimeout(()=>{openTeam(Number(g("team")));if(t)setDTab(t);},30);}
 }
 
-/* ============ main render ============ */
 function renderAll(){
   if(!D)return;
   $("myTeamLbl").textContent=myTeam?"#"+myTeam:"";
   $("appTitle").textContent=`FTC ${S()}–${S()+1} 赛事侦察台`;
-  $("appSub").textContent=`追踪 ${codes().length} 站赛事 · ${allNums().length} 支队伍 · 数据源 FTCScout API`;
+  $("appSub").textContent=`追踪 ${codes().length} 站赛事 · ${allNums().length} 支队伍 · FTCScout API`;
   renderTabs();renderNext();renderKpis();renderSeg();renderFilters();renderContent();renderTray();
 }
 function badge(c){
   const m=E(c).meta||{};
   if(m.status==="finished")return `<span class="sbadge sb-done">已完赛</span>`;
-  if(m.status==="live")return `<span class="sbadge sb-live">● LIVE</span>`;
+  if(m.status==="live")return `<span class="sbadge sb-live">进行中</span>`;
   return `<span class="sbadge sb-up">${m.daysUntil>0?m.daysUntil+" 天后":"即将开赛"}</span>`;
 }
 function renderTabs(){
@@ -475,10 +498,9 @@ function renderTabs(){
       <div class="ename" title="${esc(evt.name)}">${esc(evt.name||c)}</div>
       <div class="emeta">${dateFmt(evt.start)} · ${esc(evt.venue||evt.city||"")} · ${(e.teams||[]).length} 队${m.total?` · ${m.played}/${m.total} 场`:""}</div>
       ${m.total?`<div class="eprog"><i style="width:${m.played/m.total*100}%"></i></div>`:""}
-      <button class="x" title="移除该赛事" onclick="event.stopPropagation();removeEvent('${c}')">✕</button></div>`;}).join("");
+      <button class="x" title="移除该赛事" onclick="event.stopPropagation();removeEvent('${c}')">×</button></div>`;}).join("");
   if(cs.length>1)h+=`<div class="etab ${ev==='ALL'?'active':''}" onclick="setEv('ALL')" role="button"><div class="etab-top"><span class="ecode">COMBINED</span><span class="sbadge sb-done">综合</span></div><div class="ename">多站综合实力榜</div><div class="emeta">去重 ${allNums().length} 队 · 跨站对比</div></div>`;
-  h+=`<div class="etab add" onclick="openAddEvent()" role="button"><div><div style="font-size:22px">＋</div>添加赛事</div></div>`;
-  if(!cs.length&&serverState.refreshing)h=`<div class="etab"><div class="sk"></div><div class="sk"></div></div>`+h;
+  h+=`<div class="etab add" onclick="openAddEvent()" role="button">＋ 添加赛事</div>`;
   $("eventTabs").innerHTML=h;
 }
 function setEv(c){ev=c;localStorage.setItem("ftc_ev",c);view="rank";filt="ALL";tq="";sortCol="default";writeHash();renderAll();}
@@ -489,53 +511,50 @@ function renderNext(){
   const next=ms.filter(m=>!m.hasBeenPlayed).sort((a,b)=>(a.scheduledStartTime||"").localeCompare(b.scheduledStartTime||"")||a.id-b.id)[0];
   const last=ms.filter(m=>m.hasBeenPlayed).sort((a,b)=>(b.actualStartTime||"").localeCompare(a.actualStartTime||"")||b.id-a.id)[0];
   const m=next||last;if(!m){el.innerHTML="";return;}
-  const me=m.teams.find(t=>t.teamNumber===myTeam);const p=predict(m);
-  const myP=me.alliance==="Red"?p.pRed:1-p.pRed;
-  const chip=(t)=>`<button class="tchip ${t.alliance==='Red'?'red':'blue'} ${t.teamNumber===myTeam?'me':''}" onclick="openTeam(${t.teamNumber})">#${t.teamNumber} <span class="tsub">${fmt(power(t.teamNumber),0)}</span></button>`;
+  const me=m.teams.find(t=>t.teamNumber===myTeam),p=predict(m),myP=me.alliance==="Red"?p.pRed:1-p.pRed;
+  const chip=t=>`<button class="tchip ${t.alliance==='Red'?'red':'blue'} ${t.teamNumber===myTeam?'me':''}" onclick="openTeam(${t.teamNumber})">#${t.teamNumber} <span class="tsub">${fmt(power(t.teamNumber),0)}</span></button>`;
   const res=next?null:matchResult(m,myTeam);
   const time=m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"";
   el.innerHTML=`<div class="nextcard">
-    <div><div class="lbl">${next?"⭐ 我的下一场":"⭐ 我的上一场"}</div><div style="font-size:20px;font-weight:900">${matchLabel(m)} <span class="tsub">${m._code}${time?" · "+time:""}</span></div><div class="tsub">我方 ${me.alliance==="Red"?"红":"蓝"}方 ${me.station==="One"?"1":"2"} 号位</div></div>
+    <div><div class="lbl">${next?"我的下一场":"我的上一场"}</div><div style="font-size:18px;font-weight:800">${matchLabel(m)} <span class="tsub">${m._code}${time?" · "+time:""}</span></div><div class="tsub">我方 ${me.alliance==="Red"?"红":"蓝"}方 ${me.station==="One"?"1":"2"} 号位</div></div>
     <div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(chip).join("")}</div>
-    <div style="text-align:center">${next?`<div class="nf" style="font-weight:900;font-size:16px"><span style="color:var(--red)">${fmt(p.pr,0)}</span> : <span style="color:var(--blue)">${fmt(p.pb,0)}</span></div><div class="tsub">OPR 预测比分 · 我方胜率 <b style="color:${myP>=.5?'var(--green)':'var(--red)'}">${(myP*100).toFixed(0)}%</b></div><div class="winbar"><div style="width:${p.pRed*100}%;background:var(--red)"></div><div style="flex:1;background:var(--blue)"></div></div>`
-      :`<div class="score nf"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="tsub" style="font-weight:800;color:${res==='W'?'var(--green)':'var(--red)'}">${res==="W"?"胜利 🎉":res==="L"?"失利":"平局"}</div>`}</div>
+    <div style="text-align:center">${next?`<div class="nf" style="font-weight:800;font-size:16px"><span style="color:var(--red)">${fmt(p.pr,0)}</span> : <span style="color:var(--blue)">${fmt(p.pb,0)}</span></div><div class="tsub">OPR 预测 · 胜率 <b style="color:${myP>=.5?'var(--green)':'var(--red)'}">${(myP*100).toFixed(0)}%</b></div><div class="winbar"><div style="width:${p.pRed*100}%;background:var(--red)"></div><div style="flex:1;background:var(--blue)"></div></div>`
+      :`<div class="score nf"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="tsub" style="font-weight:700;color:${res==='W'?'var(--green)':'var(--red)'}">${res==="W"?"胜利":res==="L"?"失利":"平局"}</div>`}</div>
     <div class="ally blue">${m.teams.filter(t=>t.alliance==="Blue").map(chip).join("")}</div></div>`;
 }
 
-function kpi(i,bg,l,v,s,click){return `<div class="kpi ${click?'clickable':''}" ${click?`onclick="${click}"`:""}><div class="kpi-ico" style="background:${bg}">${i}</div><div style="min-width:0"><div class="kpi-l">${l}</div><div class="kpi-v nf">${v}</div><div class="kpi-s">${s}</div></div></div>`;}
+function kpi(l,v,s,click){return `<div class="kpi ${click?'clickable':''}" ${click?`onclick="${click}"`:""}><div class="kpi-l">${l}</div><div class="kpi-v nf">${v}</div><div class="kpi-s">${s}</div></div>`;}
 function renderKpis(){
-  const nums=scopeNums();
-  const ranked=nums.filter(n=>opr(n)!=null).sort((a,b)=>opr(b)-opr(a));const top=ranked[0];
+  const nums=scopeNums(),ranked=nums.filter(n=>opr(n)!=null).sort((a,b)=>opr(b)-opr(a)),top=ranked[0];
   const t1=nums.filter(n=>tier(n).k==="T1").length;
-  const ms=ev==="ALL"?allMatches():(E(ev).matches||[]);const played=ms.filter(m=>m.hasBeenPlayed).length;
-  const mySt=ev!=="ALL"?eventStats(myTeam,ev):null;const pos=ranked.indexOf(myTeam);
-  const myIn=nums.includes(myTeam);
+  const ms=ev==="ALL"?allMatches():(E(ev).matches||[]),played=ms.filter(m=>m.hasBeenPlayed).length;
+  const mySt=ev!=="ALL"?eventStats(myTeam,ev):null,pos=ranked.indexOf(myTeam),myIn=nums.includes(myTeam);
   const avg=ranked.length?ranked.reduce((s,n)=>s+opr(n),0)/ranked.length:null;
   $("kpis").innerHTML=
-    kpi("👥","var(--primary-soft)","参赛队伍",nums.length+" 队",ev==="ALL"?`${codes().length} 站去重`:esc(E(ev).event?.venue||""),"")+
-    kpi("🏁","var(--green-soft)","比赛进度",`${played} / ${ms.length}`,ms.length?(played===ms.length?"全部完赛":"进行中"):"赛程未公布 · 开赛后自动同步","setView('matches')")+
-    kpi("🔥","var(--red-soft)",`最强队伍 · ${S()} OPR`,top?`#${top} · ${fmt(opr(top))}`:"—",top?`${esc(tname(top))} · T1 共 ${t1} 队 · 场均 OPR ${fmt(avg)}`:"",top?`openTeam(${top})`:"")+
-    kpi("⭐","var(--gold-soft)",`我的队伍 #${myTeam||"—"}`,!myIn?"未参加":mySt?.rank?`第 ${mySt.rank} 名`:pos>=0?`实力第 ${pos+1}/${ranked.length}`:"暂无数据",
-      mySt?`${mySt.wins}-${mySt.losses}-${mySt.ties} · RP ${fmt(mySt.rp,2)}`:`${S()} OPR ${fmt(opr(myTeam))} · 点击查看档案`,myTeam?`openTeam(${myTeam})`:"");
+    kpi("参赛队伍",nums.length+" 队",ev==="ALL"?`${codes().length} 站去重`:esc(E(ev).event?.venue||""),"")+
+    kpi("比赛进度",`${played} / ${ms.length}`,ms.length?(played===ms.length?"全部完赛":"进行中"):"赛程未公布 · 开赛后自动同步","setView('matches')")+
+    kpi(`最强队伍 (${S()} OPR)`,top?`#${top} · ${fmt(opr(top))}`:"—",top?`${esc(tname(top))} · T1 ${t1} 队 · 均值 ${fmt(avg)}`:"",top?`openTeam(${top})`:"")+
+    kpi(`我的队伍 #${myTeam||"—"}`,!myIn?"未参加":mySt?.rank?`第 ${mySt.rank} 名`:pos>=0?`实力第 ${pos+1}/${ranked.length}`:"暂无数据",
+      mySt?`${mySt.wins}-${mySt.losses}-${mySt.ties} · RP ${fmt(mySt.rp,2)}`:`${S()} OPR ${fmt(opr(myTeam))} · 查看档案`,myTeam?`openTeam(${myTeam})`:"");
 }
 
 function renderSeg(){
   const e=E(ev);
-  const views=ev==="ALL"?[["rank","📊 实力榜"],["intel","🧠 能力矩阵"],["scatter","🎯 实力分布"]]:[["rank","📊 队伍榜单"],["intel","🧠 能力矩阵"],["scatter","🎯 实力分布"],["matches",`🗓 赛程比分 (${(e.matches||[]).length})`],["awards",`🏆 奖项 (${(e.awards||[]).length})`]];
+  const views=ev==="ALL"?[["rank","实力榜"],["intel","能力矩阵"],["scatter","实力分布"]]:[["rank","队伍榜单"],["intel","能力矩阵"],["scatter","实力分布"],["matches",`赛程比分 (${(e.matches||[]).length})`],["awards",`奖项 (${(e.awards||[]).length})`]];
   if(!views.some(v=>v[0]===view))view="rank";
   $("viewSeg").innerHTML=views.map(([k,l])=>`<button class="${view===k?'on':''}" onclick="setView('${k}')">${l}</button>`).join("");
-  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · ＋ 加入对比",intel:"每格为该项在追踪队伍中的百分位（越绿越强）· 点表头排序 · 点行看能力画像",scatter:"横轴 Auto · 纵轴 Teleop · 圆越大总 OPR 越高",matches:"未赛场次显示 OPR 预测 · 已赛显示预测是否命中",awards:"点击卡片查看获奖队伍"}[view]||"";
+  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · 点 + 加入对比",intel:"每格为该项在追踪队伍中的百分位（0–100）· 悬停看依据",scatter:"横轴 Auto OPR · 纵轴 Teleop OPR · 圆越大总分越高",matches:"未赛场次显示 OPR 预测 · 已赛标出命中情况",awards:"点击卡片查看获奖队伍"}[view]||"";
 }
 function setView(v){view=v;filt="ALL";writeHash();renderSeg();renderFilters();renderContent();}
 function renderFilters(){
   const el=$("filters");if(view==="awards"){el.style.display="none";return;}el.style.display="flex";
   let chips;
   if(view==="matches")chips=[["ALL","全部"],["MY",`只看 #${myTeam}`],["Q","资格赛"],["P","淘汰赛"],["UP","未赛"]];
-  else{const nums=scopeNums();const cnt=k=>nums.filter(n=>tier(n).k===k).length;
-    chips=[["ALL",`全部<span class="c">${nums.length}</span>`],["T1",`T1 顶级<span class="c">${cnt("T1")}</span>`],["T2",`T2 强队<span class="c">${cnt("T2")}</span>`],["T3",`T3 中坚<span class="c">${cnt("T3")}</span>`],["T0",`新队<span class="c">${cnt("T0")}</span>`]];
+  else{const nums=scopeNums(),cnt=k=>nums.filter(n=>tier(n).k===k).length;
+    chips=[["ALL",`全部<span class="c">${nums.length}</span>`],["T1",`T1 顶级<span class="c">${cnt("T1")}</span>`],["T2",`T2 强队<span class="c">${cnt("T2")}</span>`],["T3",`T3 中坚<span class="c">${cnt("T3")}</span>`],["T0",`待首秀<span class="c">${cnt("T0")}</span>`]];
     if(codes().length>1)chips.push(["MULTI","跨站队伍"]);if(compare.length)chips.push(["CMP","对比栏中"]);}
   el.innerHTML=chips.map(([k,l])=>`<button class="chip ${filt===k?'on':''}" onclick="setFilt('${k}')">${l}</button>`).join("")+
-    `<span style="flex:1"></span><input class="tfilter" id="tq" placeholder="筛选队号/队名…" value="${esc(tq)}" oninput="tq=this.value;renderContent()" />`;
+    `<span style="flex:1"></span><input class="tfilter" id="tq" placeholder="筛选队号 / 队名…" value="${esc(tq)}" oninput="tq=this.value;renderContent()" />`;
 }
 function setFilt(f){filt=f;renderFilters();renderContent();}
 function sortBy(c){if(sortCol===c)sortAsc=!sortAsc;else{sortCol=c;sortAsc=(c==="rank"||c==="n");}renderContent();}
@@ -551,28 +570,28 @@ function filteredNums(){
 function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
 
 function renderTable(el){
-  const live=ev!=="ALL"&&(E(ev).teams||[]).some(t=>t.stats);const mx=maxOf(opr);
-  let rows=filteredNums().map(n=>{const st=ev!=="ALL"?eventStats(n,ev):null;const q=qs(n)||{};
+  const live=ev!=="ALL"&&(E(ev).teams||[]).some(t=>t.stats),mx=maxOf(opr);
+  let rows=filteredNums().map(n=>{const st=ev!=="ALL"?eventStats(n,ev):null,q=qs(n)||{};
     return{n,rank:st?.rank??999,wins:st?.wins,losses:st?.losses,ties:st?.ties,rp:st?.rp,evOpr:st?.opr?.totalPointsNp,opr:opr(n),auto:q.auto?.value??null,dc:q.dc?.value??null,oprP:oprP(n),grank:q.tot?.rank,power:power(n)};});
   rows.sort((a,b)=>{if(sortCol==="default"){if(a.rank!==b.rank)return a.rank-b.rank;return (b.power??-1)-(a.power??-1);}const d=sortAsc?1:-1,va=a[sortCol]??-1e9,vb=b[sortCol]??-1e9;return va<vb?-d:va>vb?d:a.n-b.n;});
-  if(!rows.length){el.innerHTML=`<div class="empty"><div class="big">🔎</div>${scopeNums().length?"没有符合条件的队伍":"该赛事暂未公布参赛队伍"}</div>`;return;}
+  if(!rows.length){el.innerHTML=`<div class="empty">${scopeNums().length?"没有符合条件的队伍":"该赛事暂未公布参赛队伍"}</div>`;return;}
   const ar=c=>sortCol===c?(sortAsc?" ▲":" ▼"):"";
   el.innerHTML=`<div class="tw"><table><thead><tr>
     <th class="c" onclick="sortBy('rank')">${live?"排名":"#"}${ar('rank')}</th><th onclick="sortBy('n')">队伍${ar('n')}</th><th class="hide-sm">梯队</th>
-    ${live?`<th class="c" onclick="sortBy('wins')">战绩${ar('wins')}</th><th class="r hide-sm" onclick="sortBy('rp')">RP${ar('rp')}</th><th class="r" onclick="sortBy('evOpr')">本站OPR${ar('evOpr')}</th>`:""}
+    ${live?`<th class="c" onclick="sortBy('wins')">战绩${ar('wins')}</th><th class="r hide-sm" onclick="sortBy('rp')">RP${ar('rp')}</th><th class="r" onclick="sortBy('evOpr')">本站 OPR${ar('evOpr')}</th>`:""}
     <th onclick="sortBy('opr')">${S()} OPR${ar('opr')}</th><th class="hide-sm" onclick="sortBy('auto')">Auto / Teleop${ar('auto')}</th><th class="r hide-sm" onclick="sortBy('oprP')">${S()-1} OPR${ar('oprP')}</th>
     ${codes().length>1?'<th class="hide-sm">站点</th>':""}<th class="c">对比</th></tr></thead><tbody>
     ${rows.map((r,i)=>{const pos=live&&r.rank<999?r.rank:i+1,g=pos<=3?"g"+pos:"",t=tier(r.n),inf=info(r.n),tot=(r.auto||0)+(r.dc||0);
     return `<tr class="${r.n===myTeam?'mine':''}" onclick="openTeam(${r.n})">
       <td class="c"><span class="rank ${g}">${live&&r.rank===999?"—":pos}</span></td>
-      <td><div class="tcell">${avatar(r.n)}<div style="min-width:0"><div><span class="tnum">#${r.n}</span> <span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?" ⭐":""}</div><div class="tsub">${esc([inf.city,inf.state].filter(Boolean).join(", "))}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}</div></div></div></td>
+      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}</div><div class="tsub">${esc([inf.city,inf.state].filter(Boolean).join(", "))}${inf.rookieYear?" · "+inf.rookieYear:""}</div></div></div></td>
       <td class="hide-sm"><span class="tier ${t.c}">${t.l}</span></td>
       ${live?`<td class="c nf">${r.wins!=null?`<b style="color:var(--green)">${r.wins}</b>-<b style="color:var(--red)">${r.losses}</b>-${r.ties}`:"—"}</td><td class="r nf hide-sm">${fmt(r.rp,2)}</td><td class="r nf"><b>${fmt(r.evOpr)}</b></td>`:""}
       <td><div class="mbar"><div class="track"><div class="fill" style="width:${r.opr!=null?Math.max(3,r.opr/mx*100):0}%"></div></div><span class="v nf">${fmt(r.opr)}</span></div>${r.grank?`<div class="tsub">全球 #${r.grank}</div>`:""}</td>
       <td class="hide-sm">${r.opr!=null?`<div class="stack" title="Auto ${fmt(r.auto)} / Teleop ${fmt(r.dc)}"><div class="a" style="width:${tot?r.auto/tot*100:0}%"></div><div class="d" style="width:${tot?r.dc/tot*100:0}%"></div></div><div class="tsub nf">A ${fmt(r.auto)} · T ${fmt(r.dc)}</div>`:`<span class="tsub">暂无 ${S()} 数据</span>`}</td>
       <td class="r nf hide-sm">${fmt(r.oprP)}</td>
       ${codes().length>1?`<td class="hide-sm">${evPills(r.n)}</td>`:""}
-      <td class="c"><button class="cmp-btn ${compare.includes(r.n)?'on':''}" title="加入/移出对比" onclick="event.stopPropagation();toggleCompare(${r.n})">${compare.includes(r.n)?"✓":"＋"}</button></td></tr>`;}).join("")}
+      <td class="c"><button class="cmp-btn ${compare.includes(r.n)?'on':''}" title="加入/移出对比" onclick="event.stopPropagation();toggleCompare(${r.n})">${compare.includes(r.n)?"✓":"+"}</button></td></tr>`;}).join("")}
     </tbody></table></div>`;
 }
 
@@ -580,74 +599,72 @@ function renderMatches(el){
   const all=E(ev).matches||[];
   const ms=all.filter(m=>filt==="MY"?(m.teams||[]).some(t=>t.teamNumber===myTeam):filt==="Q"?m.tournamentLevel==="Quals":filt==="P"?m.tournamentLevel!=="Quals":filt==="UP"?!m.hasBeenPlayed:true)
     .filter(m=>{const q=tq.trim();return !q||(m.teams||[]).some(t=>String(t.teamNumber).includes(q));});
-  if(!ms.length){el.innerHTML=`<div class="empty"><div class="big">🗓</div>${all.length?"没有符合条件的场次":"赛程尚未公布 — 赛事当天服务每 60 秒自动从 FTCScout 同步"}</div>`;return;}
-  const played=all.filter(m=>m.hasBeenPlayed);const hits=played.filter(m=>{const p=predict(m);return (p.pRed>=.5)===(m.scores.red.totalPoints>m.scores.blue.totalPoints);}).length;
+  if(!ms.length){el.innerHTML=`<div class="empty">${all.length?"没有符合条件的场次":"赛程尚未公布 — 比赛当天每 60 秒自动同步"}</div>`;return;}
+  const played=all.filter(m=>m.hasBeenPlayed);
+  const hits=played.filter(m=>{const p=predict(m);return (p.pRed>=.5)===(m.scores.red.totalPoints>m.scores.blue.totalPoints);}).length;
   const q=ms.filter(m=>m.tournamentLevel==="Quals"),p=ms.filter(m=>m.tournamentLevel!=="Quals");
-  el.innerHTML=`<div class="mlist">${played.length?`<div class="tsub">📈 OPR 预测命中率：<b>${hits}/${played.length}</b>（${(hits/played.length*100).toFixed(0)}%）· 预测基于各队 ${S()} 赛季 OPR（赛后数据，仅供参考）</div>`:""}
+  el.innerHTML=`<div class="mlist">${played.length?`<div class="tsub">OPR 预测命中率：<b>${hits}/${played.length}</b>（${(hits/played.length*100).toFixed(0)}%）· 基于各队 ${S()} OPR 事后回看</div>`:""}
     ${q.length?`<div class="mgroup">资格赛 · ${q.length} 场</div>`+q.map(matchCard).join(""):""}${p.length?`<div class="mgroup">淘汰赛 · ${p.length} 场</div>`+p.map(matchCard).join(""):""}</div>`;
 }
 function matchCard(m){
   const red=(m.teams||[]).filter(t=>t.alliance==="Red"),blue=(m.teams||[]).filter(t=>t.alliance==="Blue");
   const r=m.scores?.red,b=m.scores?.blue,rs=r?.totalPoints,bs=b?.totalPoints;
-  const rw=m.hasBeenPlayed&&rs>bs,bw=m.hasBeenPlayed&&bs>rs;const mine=(m.teams||[]).some(t=>t.teamNumber===myTeam);const p=predict(m);
+  const rw=m.hasBeenPlayed&&rs>bs,bw=m.hasBeenPlayed&&bs>rs,mine=(m.teams||[]).some(t=>t.teamNumber===myTeam),p=predict(m);
   const chip=(t,c,w)=>`<button class="tchip ${c} ${t.teamNumber===myTeam?'me':''} ${w?'win':''}" onclick="openTeam(${t.teamNumber})" onmouseenter="showTip(event,${t.teamNumber})" onmouseleave="hideTip()">#${t.teamNumber}</button>`;
   const ok=m.hasBeenPlayed&&((p.pRed>=.5)===(rs>bs));
   return `<div class="mcard ${mine?'mine':''}">
-    <div><div style="font-weight:900">${matchLabel(m)}</div><div class="ssub" style="text-align:left">${m.hasBeenPlayed?"已完赛":(m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"未开赛")}</div></div>
+    <div><div style="font-weight:700">${matchLabel(m)}</div><div class="ssub" style="text-align:left">${m.hasBeenPlayed?"已完赛":(m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"未开赛")}</div></div>
     <div class="ally red">${red.map(t=>chip(t,"red",rw)).join("")}</div>
-    <div>${m.hasBeenPlayed?`<div class="score nf"><span class="s ${rw?'w':''}" style="color:var(--red)">${rs}</span><span style="color:var(--faint)">:</span><span class="s ${bw?'w':''}" style="color:var(--blue)">${bs}</span></div><div class="ssub">Tips ${r?.tips??"-"}:${b?.tips??"-"} · 预测<span class="${ok?'pred-ok':'pred-bad'}">${ok?"✓":"✗"}</span></div>`
+    <div>${m.hasBeenPlayed?`<div class="score nf"><span class="s ${rw?'w':''}" style="color:var(--red)">${rs}</span><span style="color:var(--faint)">:</span><span class="s ${bw?'w':''}" style="color:var(--blue)">${bs}</span></div><div class="ssub">Tips ${r?.tips??"-"}:${b?.tips??"-"} · 预测<span class="${ok?'pred-ok':'pred-bad'}">${ok?" 命中":" 偏差"}</span></div>`
       :`<div class="score nf" style="font-size:14px;color:var(--muted)"><span style="color:var(--red)">${fmt(p.pr,0)}</span>:<span style="color:var(--blue)">${fmt(p.pb,0)}</span></div><div class="ssub">预测 · 红方胜率 ${(p.pRed*100).toFixed(0)}%</div>`}</div>
     <div class="ally blue">${blue.map(t=>chip(t,"blue",bw)).join("")}</div></div>`;
 }
 function renderAwards(el){
-  const aw=E(ev).awards||[];if(!aw.length){el.innerHTML=`<div class="empty"><div class="big">🏆</div>奖项将在赛事结束后公布</div>`;return;}
-  const order=Object.keys(AWARD);const sorted=[...aw].sort((a,b)=>(order.indexOf(a.type)-order.indexOf(b.type))||(a.placement-b.placement));
-  el.innerHTML=`<div class="agrid">${sorted.map(a=>{const[l,ic]=AWARD[a.type]||[a.type,"🎖"];return `<div class="acard" onclick="openTeam(${a.teamNumber})" style="${a.teamNumber===myTeam?'border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)':''}"><div class="amedal" style="background:${a.placement===1?'var(--amber-soft)':'var(--surface)'}">${ic}</div><div style="flex:1;min-width:0"><div class="at">${l} · 第${a.placement}名</div><div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#${a.teamNumber} ${esc(tname(a.teamNumber))}</div><div class="tsub">${esc(info(a.teamNumber).city||"")}</div></div>${avatar(a.teamNumber,30)}</div>`;}).join("")}</div>`;
+  const aw=E(ev).awards||[];if(!aw.length){el.innerHTML=`<div class="empty">奖项将在赛事结束后公布</div>`;return;}
+  const order=Object.keys(AWARD),sorted=[...aw].sort((a,b)=>(order.indexOf(a.type)-order.indexOf(b.type))||(a.placement-b.placement));
+  el.innerHTML=`<div class="agrid">${sorted.map(a=>`<div class="acard" onclick="openTeam(${a.teamNumber})" style="${a.teamNumber===myTeam?'border-color:var(--gold)':''}"><div style="min-width:0"><div class="at">${AWARD[a.type]||a.type} · 第 ${a.placement} 名</div><div style="font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(a.teamNumber))}</div><div class="tsub">${esc(info(a.teamNumber).city||"")}</div></div>${teamBadge(a.teamNumber)}</div>`).join("")}</div>`;
 }
 
-/* ============ scatter ============ */
 function renderScatter(el){
-  const nums=filteredNums().filter(n=>qs(n)?.auto?.value!=null);const missing=filteredNums().length-nums.length;
-  if(!nums.length){el.innerHTML=`<div class="empty"><div class="big">🎯</div>暂无 ${S()} 赛季 OPR 数据</div>`;return;}
-  const W=1000,H=470,P={l:56,r:24,t:20,b:46};
+  const nums=filteredNums().filter(n=>qs(n)?.auto?.value!=null),missing=filteredNums().length-nums.length;
+  if(!nums.length){el.innerHTML=`<div class="empty">暂无 ${S()} 赛季 OPR 数据</div>`;return;}
+  const W=1000,H=460,P={l:56,r:24,t:20,b:46};
   const mxA=Math.max(...nums.map(n=>qs(n).auto.value))*1.12||1,mxD=Math.max(...nums.map(n=>qs(n).dc.value))*1.12||1,mxT=Math.max(...nums.map(n=>opr(n)))||1;
   const X=v=>P.l+v/mxA*(W-P.l-P.r),Y=v=>H-P.b-v/mxD*(H-P.t-P.b);
   let grid="";for(let i=0;i<=5;i++){const xv=mxA*i/5,yv=mxD*i/5;
     grid+=`<line x1="${X(xv)}" y1="${P.t}" x2="${X(xv)}" y2="${H-P.b}" stroke="var(--border)"/><text x="${X(xv)}" y="${H-P.b+18}" text-anchor="middle" font-size="11" fill="var(--muted)">${xv.toFixed(0)}</text><line x1="${P.l}" y1="${Y(yv)}" x2="${W-P.r}" y2="${Y(yv)}" stroke="var(--border)"/><text x="${P.l-8}" y="${Y(yv)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${yv.toFixed(0)}</text>`;}
   const avgA=nums.reduce((s,n)=>s+qs(n).auto.value,0)/nums.length,avgD=nums.reduce((s,n)=>s+qs(n).dc.value,0)/nums.length;
-  const circles=[...nums].sort((a,b)=>opr(b)-opr(a)).map(n=>({n,cx:X(qs(n).auto.value),cy:Y(qs(n).dc.value),r:6+opr(n)/mxT*12}));
+  const circles=[...nums].sort((a,b)=>opr(b)-opr(a)).map(n=>({n,cx:X(qs(n).auto.value),cy:Y(qs(n).dc.value),r:6+opr(n)/mxT*11}));
   const boxes=[],placed=[];
   const hit=b=>boxes.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y)||circles.some(c=>{const nx=Math.max(b.x,Math.min(c.cx,b.x+b.w)),ny=Math.max(b.y,Math.min(c.cy,b.y+b.h));return (nx-c.cx)**2+(ny-c.cy)**2<(c.r-1)**2;});
-  for(const c of circles){const label=String(c.n)+(c.n===myTeam?" ⭐":""),w=label.length*6.6+4,h=13;
+  for(const c of circles){const label=String(c.n)+(c.n===myTeam?" (己)":"") ,w=label.length*6.4+4,h=13;
     const cand=[[c.cx-w/2,c.cy-c.r-h-2,"middle"],[c.cx+c.r+3,c.cy-h/2,"start"],[c.cx-w/2,c.cy+c.r+2,"middle"],[c.cx-c.r-3-w,c.cy-h/2,"end"],[c.cx+c.r,c.cy-c.r-h,"start"],[c.cx-c.r-w,c.cy+c.r,"end"]];
     let pk=null;for(const[x,y,a]of cand){const b={x,y,w,h};if(!hit(b)){pk={b,a};break;}}
     if(pk){boxes.push(pk.b);placed.push({label,tx:pk.a==="middle"?pk.b.x+w/2:pk.a==="start"?pk.b.x:pk.b.x+w,ty:pk.b.y+h-2.5,a:pk.a});}}
-  const cs=[...circles].reverse().map(c=>{const me=c.n===myTeam,sel=compare.includes(c.n);return `<g class="pt" onclick="openTeam(${c.n})" onmouseenter="showTip(event,${c.n})" onmouseleave="hideTip()"><circle cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="${TIERCOL[tier(c.n).k]}" fill-opacity=".72" stroke="${me?'#eab308':sel?'#4f46e5':'#fff'}" stroke-width="${me||sel?3:1.5}"/></g>`;}).join("");
-  const ls=placed.map(p=>`<text x="${p.tx}" y="${p.ty}" text-anchor="${p.a}" font-size="10.5" font-weight="800" fill="var(--text2)" stroke="var(--surface)" stroke-width="3" paint-order="stroke" style="pointer-events:none">${p.label}</text>`).join("");
-  el.innerHTML=`<div class="chart-wrap"><div class="chart-legend"><span class="lg"><i style="background:#e11d48"></i>T1</span><span class="lg"><i style="background:#d97706"></i>T2</span><span class="lg"><i style="background:#2563eb"></i>T3</span><span class="lg"><i style="border:3px solid #eab308;width:12px;height:12px"></i>我的队伍</span><span class="lg"><i style="border:3px solid #4f46e5;width:12px;height:12px"></i>对比栏</span><span class="lg">虚线＝平均</span>${missing?`<span class="lg">（${missing} 队暂无 ${S()} 数据未显示）</span>`:""}</div>
-  <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:560px">${grid}
-    <line x1="${X(avgA)}" y1="${P.t}" x2="${X(avgA)}" y2="${H-P.b}" stroke="var(--muted)" stroke-dasharray="5 5"/><line x1="${P.l}" y1="${Y(avgD)}" x2="${W-P.r}" y2="${Y(avgD)}" stroke="var(--muted)" stroke-dasharray="5 5"/>
-    <text x="${W-P.r-6}" y="${P.t+14}" text-anchor="end" font-size="12" font-weight="800" fill="var(--green)">全能型 ↗</text><text x="${P.l+8}" y="${P.t+14}" font-size="12" font-weight="800" fill="var(--primary)">手动输出型</text><text x="${W-P.r-6}" y="${H-P.b-8}" text-anchor="end" font-size="12" font-weight="800" fill="var(--amber)">自动强势型</text>
-    <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">Auto OPR →</text><text transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">Teleop OPR →</text>${cs}${ls}</svg></div>`;
+  const cs=[...circles].reverse().map(c=>{const me=c.n===myTeam,sel=compare.includes(c.n);return `<g class="pt" onclick="openTeam(${c.n})" onmouseenter="showTip(event,${c.n})" onmouseleave="hideTip()"><circle cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="${TIERCOL[tier(c.n).k]}" fill-opacity=".72" stroke="${me?'#e6a800':sel?'#3b5bdb':'#fff'}" stroke-width="${me||sel?3:1.5}"/></g>`;}).join("");
+  const ls=placed.map(p=>`<text x="${p.tx}" y="${p.ty}" text-anchor="${p.a}" font-size="10.5" font-weight="700" fill="var(--text2)" stroke="var(--surface)" stroke-width="3" paint-order="stroke" style="pointer-events:none">${p.label}</text>`).join("");
+  el.innerHTML=`<div class="chart-wrap"><div class="chart-legend"><span class="lg"><i style="background:#d6336c"></i>T1</span><span class="lg"><i style="background:#d97706"></i>T2</span><span class="lg"><i style="background:#228be6"></i>T3</span><span class="lg"><i style="border:2px solid #e6a800;width:11px;height:11px"></i>己队</span><span class="lg">虚线 = 均值</span>${missing?`<span class="lg">（${missing} 队暂无 ${S()} 数据）</span>`:""}</div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:540px">${grid}
+    <line x1="${X(avgA)}" y1="${P.t}" x2="${X(avgA)}" y2="${H-P.b}" stroke="var(--muted)" stroke-dasharray="4 4"/><line x1="${P.l}" y1="${Y(avgD)}" x2="${W-P.r}" y2="${Y(avgD)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <text x="${W-P.r-6}" y="${P.t+14}" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--green)">全能型</text><text x="${P.l+8}" y="${P.t+14}" font-size="11.5" font-weight="700" fill="var(--primary)">手动输出型</text><text x="${W-P.r-6}" y="${H-P.b-8}" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--amber)">自动强势型</text>
+    <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Auto OPR →</text><text transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Teleop OPR →</text>${cs}${ls}</svg></div>`;
 }
 
-/* ============ tooltip ============ */
 function showTip(e,n){const t=$("tip"),q=qs(n)||{};
-  t.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">${avatar(n,26)}<div><b>#${n}</b> ${esc(tname(n))}<div class="tsub">${esc(info(n).city||"")}</div></div></div><div class="nf">${S()} OPR <b>${fmt(q.tot?.value)}</b> · A ${fmt(q.auto?.value)} · T ${fmt(q.dc?.value)}</div><div class="tsub">${S()-1} OPR ${fmt(oprP(n))} · ${tier(n).l}</div>`;
-  t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-290)+"px";t.style.top=Math.min(e.clientY+14,innerHeight-120)+"px";}
+  t.innerHTML=`<div style="margin-bottom:3px"><b>#${n}</b> ${esc(tname(n))}<div class="tsub">${esc(info(n).city||"")}</div></div><div class="nf">${S()} OPR <b>${fmt(q.tot?.value)}</b> · A ${fmt(q.auto?.value)} · T ${fmt(q.dc?.value)}</div><div class="tsub">${S()-1} OPR ${fmt(oprP(n))} · ${tier(n).l}</div>`;
+  t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";t.style.top=Math.min(e.clientY+14,innerHeight-110)+"px";}
 function hideTip(){$("tip").style.display="none";}
 
-/* ============ drawer ============ */
 async function openTeam(n,fromNav){
   if(!n)return;
   if(!fromNav){if(curTeam&&curTeam!==n)navStack.push(curTeam);else if(!curTeam)navStack=[];}
   if(!$("drawer").classList.contains("open"))dTab="overview";
   curTeam=n;$("drawer").classList.add("open");$("backdrop").classList.add("open");hideTip();
   if(!team(n).info){
-    $("dName").textContent="#"+n;$("dMeta").textContent="正在从 FTCScout 获取…";$("dLoc").textContent="";$("dTabs").innerHTML="";
-    $("dBody").innerHTML=`<div class="sk" style="height:80px"></div><div class="sk"></div><div class="sk" style="width:60%"></div>`;
-    try{const r=await fetch(`/api/team/${n}?live=1`);const j=await r.json();if(!r.ok)throw new Error(j.error||"not found");remoteTeams[String(n)]=j.team;cache={};}
-    catch(e){$("dBody").innerHTML=`<div class="empty"><div class="big">😕</div>${esc(e.message)}</div>`;$("dMeta").textContent="";return;}
+    $("dNum").textContent="#"+n;$("dName").textContent="加载中…";$("dMeta").textContent="正在从 FTCScout 获取";$("dLoc").textContent="";$("dTabs").innerHTML="";
+    $("dBody").innerHTML=`<div class="sk" style="height:70px"></div><div class="sk"></div>`;
+    try{const r=await fetch(`/api/team/${n}?live=1`);const j=await r.json();if(!r.ok)throw new Error(j.error||"未找到");remoteTeams[String(n)]=j.team;cache={};}
+    catch(e){$("dBody").innerHTML=`<div class="empty">${esc(e.message)}</div>`;$("dMeta").textContent="";return;}
     if(curTeam!==n)return;
   }
   writeHash();renderDrawer();$("dBody").scrollTop=0;
@@ -658,187 +675,186 @@ function closeTeam(){$("drawer").classList.remove("open");$("backdrop").classLis
 function setDTab(t){dTab=t;writeHash();renderDrawer();$("dBody").scrollTop=0;}
 function renderDrawer(){
   const n=curTeam;if(!n||!team(n).info)return;const inf=info(n),t=tier(n);
-  $("dAv").outerHTML=`<div class="av" id="dAv" style="${avStyle(n)}">${String(n).slice(-3)}</div>`;
-  $("dMeta").innerHTML=`TEAM #${n} · <span class="tier" style="background:rgba(255,255,255,.15);color:#fff">${t.l}</span>${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?' · <span title="不在追踪赛事中，数据实时来自 FTCScout">🌐 外部队伍</span>':""}`;
+  $("dNum").textContent="#"+n;
+  $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}`;
   $("dName").textContent=inf.name||("Team "+n);
   $("dLoc").textContent=[inf.city,inf.state,inf.country].filter(Boolean).join(" · ")+(inf.schoolName?" · "+inf.schoolName:"");
-  $("dStarBtn").textContent=n===myTeam?"★":"☆";$("dCmpBtn").classList.toggle("on",compare.includes(n));
+  $("dStarBtn").textContent=n===myTeam?"已设己队":"设为己队";$("dStarBtn").classList.toggle("on",n===myTeam);
+  $("dCmpBtn").textContent=compare.includes(n)?"已在对比":"加入对比";$("dCmpBtn").classList.toggle("on",compare.includes(n));
   $("crumbs").innerHTML=navStack.length?`<span onclick="navBack()">← 返回 #${navStack[navStack.length-1]}</span>${navStack.length>1?` · ${navStack.slice(-4).map(x=>"#"+x).join(" → ")} → #${n}`:""}`:"";
   const rel=relations(n);
-  const tabs=[["overview","概览"],["intel","🧠 能力画像"],["tree",`关系树 (${rel.partners.length+rel.opps.length+rel.co.length})`],["matches","逐场战绩"],["scout",`📝 侦察笔记${scoutOf(n).length?" ("+scoutOf(n).length+")":""}`],["vs",n===myTeam?"实力对比":`与 #${myTeam} 对比`]];
+  const tabs=[["overview","概览"],["intel","能力画像"],["tree",`关系树 (${rel.partners.length+rel.opps.length+rel.co.length})`],["matches","逐场战绩"],["scout",`侦察笔记${scoutOf(n).length?" ("+scoutOf(n).length+")":""}`],["vs",n===myTeam?"实力对比":`对比 #${myTeam}`]];
   $("dTabs").innerHTML=tabs.map(([k,l])=>`<button class="${dTab===k?'on':''}" onclick="setDTab('${k}')">${l}</button>`).join("");
   const b=$("dBody");
   if(dTab==="overview")b.innerHTML=drawerOverview(n);else if(dTab==="intel")b.innerHTML=drawerIntel(n);else if(dTab==="scout")b.innerHTML=drawerScout(n);else if(dTab==="tree")b.innerHTML=drawerTree(n);else if(dTab==="matches")b.innerHTML=drawerMatches(n);
-  else b.innerHTML=n===myTeam?`<div class="empty"><div class="big">⭐</div>这是你的队伍。打开其他队伍档案即可一键与 #${myTeam} 对比，或在榜单点 ＋ 加入对比栏（最多 4 队）。</div>`:compareHTML([myTeam,n],true);
+  else b.innerHTML=n===myTeam?`<div class="empty">当前为己方队伍。打开任意其他队伍即可一键对比，或在榜单点 + 加入对比栏（最多 4 队）。</div>`:compareHTML([myTeam,n],true);
 }
+
 function pctBar(rank,count){if(!rank||!count)return "";const p=Math.max(2,100-rank/count*100);return `<div class="pctl"><i style="width:${p}%"></i></div><div class="s">超过全球 ${p.toFixed(0)}% 队伍</div>`;}
 function drawerOverview(n){
-  const q=qs(n)||{},p=qsP(n)||{},rec=seasonRecord(n),rel=relations(n);
-  const awards=team(n).seasonAwards||[];const evs=team(n).seasonEvents||[];
+  const q=qs(n)||{},p=qsP(n)||{},rec=seasonRecord(n),rel=relations(n),awards=team(n).seasonAwards||[],evs=team(n).seasonEvents||[];
   const ins=[];
   if(q.tot?.value!=null){
-    const allR=allNums().filter(k=>opr(k)!=null).sort((a,b)=>opr(b)-opr(a));const ix=allR.indexOf(n);
+    const allR=allNums().filter(k=>opr(k)!=null).sort((a,b)=>opr(b)-opr(a)),ix=allR.indexOf(n);
     if(ix>=0)ins.push(`在追踪的 ${allR.length} 支有 ${S()} 数据的队伍中排第 <b>${ix+1}</b>`);
     const share=q.auto.value/(q.auto.value+q.dc.value||1);
-    ins.push(share>.38?`自动阶段占比 <b>${(share*100).toFixed(0)}%</b>，属于<b>自动强势型</b>`:share<.22?`得分高度依赖<b>手动阶段</b>（Teleop 占 ${(100-share*100).toFixed(0)}%）`:`自动 / 手动<b>较均衡</b>`);
-    if(p.tot?.value!=null){const d=q.tot.value-p.tot.value;ins.push(`相比 ${S()-1} 赛季 OPR ${d>=0?"提升":"下降"} <b>${Math.abs(d).toFixed(1)}</b>`);}
-  }else if(p.tot?.value!=null)ins.push(`尚无 ${S()} 比赛数据，${S()-1} 赛季 OPR <b>${fmt(p.tot.value)}</b>（全球 #${p.tot.rank}），首秀值得关注`);
+    ins.push(share>.38?`自动阶段占比 <b>${(share*100).toFixed(0)}%</b>（自动强势型）`:share<.22?`手动阶段占 <b>${(100-share*100).toFixed(0)}%</b>（手动输出型）`:`自动 / 手动较均衡`);
+    if(p.tot?.value!=null){const d=q.tot.value-p.tot.value;ins.push(`较 ${S()-1} 赛季 OPR ${d>=0?"+":"-"}${Math.abs(d).toFixed(1)}`);}
+  }else if(p.tot?.value!=null)ins.push(`尚无 ${S()} 数据，${S()-1} 赛季 OPR <b>${fmt(p.tot.value)}</b>（全球 #${p.tot.rank}）`);
   else ins.push(`${S()} 新队，暂无公开比赛数据`);
   if(rel.partners.length){const best=[...rel.partners].sort((a,b)=>(b.w-a.w)||(b.cnt-a.cnt))[0];ins.push(`最佳拍档 <b>#${best.n}</b>（同盟 ${best.cnt} 场 ${best.w} 胜）`);}
-  const up=rel.co.filter(c=>c.upcoming);if(up.length){const st=up.filter(c=>tier(c.n).k==="T1");ins.push(`即将同场 ${up.length} 支队伍，其中 T1 <b>${st.length}</b> 支${st.length?`（${st.slice(0,4).map(c=>"#"+c.n).join("、")}）`:""}`);}
+  const up=rel.co.filter(c=>c.upcoming);if(up.length){const st=up.filter(c=>tier(c.n).k==="T1");ins.push(`即将同场 ${up.length} 队，其中 T1 <b>${st.length}</b> 队`);}
   return `<div class="scards">
     <div class="sc"><div class="l">${S()} 总 OPR</div><div class="v nf">${fmt(q.tot?.value)}</div><div class="s">${q.tot?.rank?`全球 #${q.tot.rank} / ${q.count}`:"暂无"}</div>${pctBar(q.tot?.rank,q.count)}</div>
-    <div class="sc"><div class="l">Auto OPR</div><div class="v nf" style="color:#d97706">${fmt(q.auto?.value)}</div><div class="s">${q.auto?.rank?`全球 #${q.auto.rank}`:"—"}</div>${pctBar(q.auto?.rank,q.count)}</div>
-    <div class="sc"><div class="l">Teleop OPR</div><div class="v nf" style="color:#6366f1">${fmt(q.dc?.value)}</div><div class="s">${q.dc?.rank?`全球 #${q.dc.rank}`:"—"}</div>${pctBar(q.dc?.rank,q.count)}</div>
+    <div class="sc"><div class="l">Auto OPR</div><div class="v nf" style="color:var(--amber)">${fmt(q.auto?.value)}</div><div class="s">${q.auto?.rank?`全球 #${q.auto.rank}`:"—"}</div>${pctBar(q.auto?.rank,q.count)}</div>
+    <div class="sc"><div class="l">Teleop OPR</div><div class="v nf" style="color:var(--primary)">${fmt(q.dc?.value)}</div><div class="s">${q.dc?.rank?`全球 #${q.dc.rank}`:"—"}</div>${pctBar(q.dc?.rank,q.count)}</div>
     <div class="sc"><div class="l">本季资格赛战绩</div><div class="v nf">${rec.games?`${rec.w}-${rec.l}-${rec.t}`:"—"}</div><div class="s">${rec.rate!=null?`胜率 ${(rec.rate*100).toFixed(0)}%`:"尚未出赛"} · ${S()-1} OPR ${fmt(p.tot?.value)}</div></div></div>
-  <div class="insight">💡 ${ins.join("；")}。</div>
-  <div class="h3">本赛季赛事 <small>${evs.length} 站 · 点击切换到该赛事</small></div>
-  ${evs.length?`<div class="tw" style="border:1px solid var(--border);border-radius:12px"><table class="mini"><thead><tr><th>赛事</th><th class="c">排名</th><th class="c">战绩</th><th class="r">RP</th><th class="r">赛事 OPR</th><th></th></tr></thead><tbody>
-    ${evs.map(e=>{const s=e.stats||{},tracked=codes().includes(e.eventCode),hasRp=((CFG?.eventReplays||{})[e.eventCode]||[]).length>0;return `<tr><td><b>${e.eventCode}</b> ${tracked?`<span class="tsub">${esc(evShort(e.eventCode))}</span>`:""}</td><td class="c">${s.rank?"#"+s.rank:'<span class="tsub">待开赛</span>'}</td><td class="c nf">${s.wins!=null?`${s.wins}-${s.losses}-${s.ties}`:"—"}</td><td class="r nf">${fmt(s.rp,2)}</td><td class="r nf"><b>${fmt(s.opr?.totalPointsNp)}</b></td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" style="margin-right:4px" onclick="openReplay('${e.eventCode}',${n})">📺 ${hasRp?"看回放":"回放/斗鱼"}</button>${tracked?`<button class="btn btn-ghost btn-sm" onclick="closeTeam();setEv('${e.eventCode}')">榜单</button>`:`<button class="btn btn-ghost btn-sm" onclick="addEvent('${e.eventCode}')">＋ 追踪</button>`}</td></tr>`;}).join("")}
+  <div class="insight">${ins.join("；")}。</div>
+  <div class="h3">本赛季赛事 <small>${evs.length} 站</small></div>
+  ${evs.length?`<div class="tw" style="border:1px solid var(--border);border-radius:9px"><table class="mini"><thead><tr><th>赛事</th><th class="c">排名</th><th class="c">战绩</th><th class="r">RP</th><th class="r">赛事 OPR</th><th></th></tr></thead><tbody>
+    ${evs.map(e=>{const s=e.stats||{},tracked=codes().includes(e.eventCode),hasRp=((CFG?.eventReplays||{})[e.eventCode]||[]).length>0;return `<tr><td><b>${e.eventCode}</b> ${tracked?`<span class="tsub">${esc(evShort(e.eventCode))}</span>`:""}</td><td class="c">${s.rank?"#"+s.rank:'<span class="tsub">待开赛</span>'}</td><td class="c nf">${s.wins!=null?`${s.wins}-${s.losses}-${s.ties}`:"—"}</td><td class="r nf">${fmt(s.rp,2)}</td><td class="r nf"><b>${fmt(s.opr?.totalPointsNp)}</b></td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" style="margin-right:4px" onclick="openReplay('${e.eventCode}',${n})">${hasRp?"看回放":"回放/斗鱼"}</button>${tracked?`<button class="btn btn-ghost btn-sm" onclick="closeTeam();setEv('${e.eventCode}')">榜单</button>`:`<button class="btn btn-ghost btn-sm" onclick="addEvent('${e.eventCode}')">+ 追踪</button>`}</td></tr>`;}).join("")}
   </tbody></table></div>`:`<div class="tsub">暂无</div>`}
   <div class="h3">获奖记录 <small>${S()} 赛季</small></div>
-  ${awards.length?awards.map(a=>{const[l,ic]=AWARD[a.type]||[a.type,"🎖"];return `<span class="tag">${ic} ${a.eventCode} · ${l} 第${a.placement}名</span>`;}).join(""):`<div class="tsub">暂无获奖记录</div>`}
-  <div class="h3">快速关系 <small><a href="javascript:setDTab('tree')" style="color:var(--primary)">查看完整关系树 →</a></small></div>
+  ${awards.length?awards.map(a=>`<span class="tag">${a.eventCode} · ${AWARD[a.type]||a.type} 第${a.placement}名</span>`).join(""):`<div class="tsub">暂无获奖记录</div>`}
+  <div class="h3">快速关系 <small><a href="javascript:setDTab('tree')" style="color:var(--primary)">查看关系树 →</a></small></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
-    ${rel.partners.slice(0,6).map(x=>`<button class="tchip" style="color:var(--green)" onclick="openTeam(${x.n})">🤝 #${x.n}</button>`).join("")}
-    ${rel.opps.slice(0,6).map(x=>`<button class="tchip" style="color:var(--red)" onclick="openTeam(${x.n})">⚔ #${x.n}</button>`).join("")}
-    ${(!rel.partners.length&&!rel.opps.length)?rel.co.slice(0,8).map(x=>`<button class="tchip" style="color:var(--amber)" onclick="openTeam(${x.n})">📍 #${x.n}</button>`).join("")||'<span class="tsub">暂无</span>':""}
+    ${rel.partners.slice(0,6).map(x=>`<button class="tchip" style="color:var(--green)" onclick="openTeam(${x.n})">队友 #${x.n}</button>`).join("")}
+    ${rel.opps.slice(0,6).map(x=>`<button class="tchip" style="color:var(--red)" onclick="openTeam(${x.n})">对手 #${x.n}</button>`).join("")}
+    ${(!rel.partners.length&&!rel.opps.length)?rel.co.slice(0,8).map(x=>`<button class="tchip" style="color:var(--amber)" onclick="openTeam(${x.n})">同站 #${x.n}</button>`).join("")||'<span class="tsub">暂无</span>':""}
   </div>
-  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">FTCScout 主页 ↗</a><a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">FIRST Events ↗</a></div>`;
+  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">FTCScout ↗</a><a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">FIRST Events ↗</a></div>`;
 }
+
 function drawerTree(n){
   const rel=relations(n);
-  const cats=[{k:"partner",label:"并肩作战的队友",icon:"🤝",color:"#059669",items:rel.partners},{k:"opponent",label:"交手过的对手",icon:"⚔",color:"#e11d48",items:rel.opps},{k:"co",label:"同站/将相遇",icon:"📍",color:"#d97706",items:rel.co.slice(0,14),more:Math.max(0,rel.co.length-14)}].filter(c=>c.items.length&&treeFilter[c.k]);
-  const legend=`<div class="tree-legend">${[["partner","🤝 队友","#059669",rel.partners.length],["opponent","⚔ 对手","#e11d48",rel.opps.length],["co","📍 同站","#d97706",rel.co.length]].map(([k,l,c,cnt])=>`<button class="chip ${treeFilter[k]?'on':''}" style="${treeFilter[k]?`background:${c};border-color:${c}`:''}" onclick="treeFilter.${k}=!treeFilter.${k};renderDrawer()">${l} ${cnt}</button>`).join("")}<span style="flex:1"></span><span>线越粗＝同场越多 · 🔜 未开赛站点将相遇 · ≈ 按往季估算</span></div>`;
-  if(!cats.length)return legend+`<div class="empty"><div class="big">🌱</div>暂无关系数据（该队尚未与追踪赛事中的队伍同场）</div>`;
-  const rowH=34,gap=18,W=760,xR=78,xC=250,xL=410;let y=16;const lay=[];
-  for(const c of cats){const y0=y;const leaves=c.items.map((it,i)=>({...it,y:y0+i*rowH+rowH/2}));y+=c.items.length*rowH;if(c.more)y+=22;lay.push({...c,leaves,yc:(y0+y-(c.more?22:0))/2,yEnd:y});y+=gap;}
-  const H=Math.max(y,220),yR=H/2,mx=Math.max(1,...cats.flatMap(c=>c.items.map(i=>i.cnt)));let svg="";
-  for(const c of lay){svg+=`<path class="link" d="M${xR+52},${yR} C${(xR+xC)/2+20},${yR} ${(xR+xC)/2},${c.yc} ${xC-70},${c.yc}" stroke="${c.color}" stroke-width="3"/>`;
-    for(const l of c.leaves)svg+=`<path class="link" d="M${xC+70},${c.yc} C${(xC+xL)/2+10},${c.yc} ${(xC+xL)/2},${l.y} ${xL-8},${l.y}" stroke="${c.color}" stroke-width="${1.2+l.cnt/mx*4}"/>`;}
-  svg+=`<g><rect x="${xR-52}" y="${yR-30}" width="104" height="60" rx="16" fill="hsl(${hue(n)},70%,48%)"/><text x="${xR}" y="${yR-4}" text-anchor="middle" fill="#fff" font-size="16" font-weight="900">#${n}</text><text x="${xR}" y="${yR+15}" text-anchor="middle" fill="#fff" font-size="10.5" opacity=".9">${esc(tname(n).slice(0,12))}</text></g>`;
-  for(const c of lay){svg+=`<g><rect x="${xC-70}" y="${c.yc-17}" width="140" height="34" rx="17" fill="var(--surface)" stroke="${c.color}" stroke-width="2"/><text x="${xC}" y="${c.yc+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="${c.color}">${c.icon} ${c.label} ${c.items.length+(c.more||0)}</text></g>`;
-    for(const l of c.leaves){const me=l.n===myTeam;const meta=c.k==="co"?(l.shared.length>1?l.shared.length+" 站同场":l.shared[0])+(l.upcoming?" · 🔜":""):`${l.cnt} 场 · ${c.k==="partner"?"同盟":"交锋"} ${l.w}胜${l.l}负${l.t?l.t+"平":""}`;
+  const cats=[{k:"partner",label:"同盟队友",color:"#0ca678",items:rel.partners},{k:"opponent",label:"交锋对手",color:"#d6336c",items:rel.opps},{k:"co",label:"同站/将相遇",color:"#d97706",items:rel.co.slice(0,14),more:Math.max(0,rel.co.length-14)}].filter(c=>c.items.length&&treeFilter[c.k]);
+  const legend=`<div class="tree-legend">${[["partner","队友","#0ca678",rel.partners.length],["opponent","对手","#d6336c",rel.opps.length],["co","同站","#d97706",rel.co.length]].map(([k,l,c,cnt])=>`<button class="chip ${treeFilter[k]?'on':''}" style="${treeFilter[k]?`background:${c};border-color:${c}`:''}" onclick="treeFilter.${k}=!treeFilter.${k};renderDrawer()">${l} ${cnt}</button>`).join("")}<span style="flex:1"></span><span>线越粗 = 同场次数越多 · 点击节点跳转</span></div>`;
+  if(!cats.length)return legend+`<div class="empty">暂无关系数据</div>`;
+  const rowH=32,gap=16,W=760,xR=78,xC=248,xL=404;let y=16;const lay=[];
+  for(const c of cats){const y0=y,leaves=c.items.map((it,i)=>({...it,y:y0+i*rowH+rowH/2}));y+=c.items.length*rowH;if(c.more)y+=22;lay.push({...c,leaves,yc:(y0+y-(c.more?22:0))/2,yEnd:y});y+=gap;}
+  const H=Math.max(y,210),yR=H/2,mx=Math.max(1,...cats.flatMap(c=>c.items.map(i=>i.cnt)));let svg="";
+  for(const c of lay){svg+=`<path class="link" d="M${xR+50},${yR} C${(xR+xC)/2+20},${yR} ${(xR+xC)/2},${c.yc} ${xC-66},${c.yc}" stroke="${c.color}" stroke-width="2.5"/>`;
+    for(const l of c.leaves)svg+=`<path class="link" d="M${xC+66},${c.yc} C${(xC+xL)/2+10},${c.yc} ${(xC+xL)/2},${l.y} ${xL-8},${l.y}" stroke="${c.color}" stroke-width="${1.2+l.cnt/mx*3.5}"/>`;}
+  svg+=`<g><rect x="${xR-50}" y="${yR-28}" width="100" height="56" rx="12" fill="var(--primary)"/><text x="${xR}" y="${yR-3}" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">#${n}</text><text x="${xR}" y="${yR+14}" text-anchor="middle" fill="#e0e7ff" font-size="10.5">${esc(tname(n).slice(0,12))}</text></g>`;
+  for(const c of lay){svg+=`<g><rect x="${xC-66}" y="${c.yc-15}" width="132" height="30" rx="15" fill="var(--surface)" stroke="${c.color}" stroke-width="1.8"/><text x="${xC}" y="${c.yc+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${c.color}">${c.label} (${c.items.length+(c.more||0)})</text></g>`;
+    for(const l of c.leaves){const me=l.n===myTeam,meta=c.k==="co"?(l.shared.length>1?l.shared.length+" 站同场":l.shared[0])+(l.upcoming?" · 将相遇":""):`${l.cnt} 场 · ${l.w}胜${l.l}负${l.t?l.t+"平":""}`;
       const pv=opr(l.n)!=null?fmt(opr(l.n)):power(l.n)!=null?"≈"+fmt(power(l.n)):"—";
-      svg+=`<g class="leaf" onclick="openTeam(${l.n})" onmouseenter="showTip(event,${l.n})" onmouseleave="hideTip()"><rect class="lbg" x="${xL-6}" y="${l.y-14}" width="${W-xL-4}" height="28" rx="9" fill="var(--surface)" stroke="${me?'#eab308':'var(--border)'}" stroke-width="${me?2:1}"/><circle cx="${xL+8}" cy="${l.y}" r="6" fill="${TIERCOL[tier(l.n).k]}"/><text x="${xL+22}" y="${l.y+4}" font-size="12.5" font-weight="800" fill="var(--text)">#${l.n}${me?" ⭐":""} <tspan font-weight="600" fill="var(--text2)">${esc(tname(l.n).slice(0,13))}</tspan></text><text x="${W-14}" y="${l.y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(meta)} · OPR ${pv}</text></g>`;}
-    if(c.more)svg+=`<text x="${xL+8}" y="${c.yEnd-6}" font-size="11.5" fill="var(--muted)">…另有 ${c.more} 支同站队伍（按实力取前 14）</text>`;}
+      svg+=`<g class="leaf" onclick="openTeam(${l.n})" onmouseenter="showTip(event,${l.n})" onmouseleave="hideTip()"><rect class="lbg" x="${xL-6}" y="${l.y-13}" width="${W-xL-4}" height="26" rx="7" fill="var(--surface)" stroke="${me?'#e6a800':'var(--border)'}" stroke-width="${me?1.8:1}"/><circle cx="${xL+7}" cy="${l.y}" r="5" fill="${TIERCOL[tier(l.n).k]}"/><text x="${xL+20}" y="${l.y+4}" font-size="12" font-weight="700" fill="var(--text)">#${l.n}${me?" (己)":""} <tspan font-weight="500" fill="var(--text2)">${esc(tname(l.n).slice(0,13))}</tspan></text><text x="${W-14}" y="${l.y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(meta)} · OPR ${pv}</text></g>`;}
+    if(c.more)svg+=`<text x="${xL+6}" y="${c.yEnd-6}" font-size="11" fill="var(--muted)">另有 ${c.more} 支同站队伍（按实力取前 14）</text>`;}
   const nem=[...rel.opps].filter(o=>o.l>0).sort((a,b)=>(b.l-a.l)||((power(b.n)??0)-(power(a.n)??0)))[0],vic=[...rel.opps].filter(o=>o.w>0).sort((a,b)=>b.w-a.w)[0];
-  const sum=[];if(rel.partners.length)sum.push(`共与 <b>${rel.partners.length}</b> 支队伍结盟`);if(rel.opps.length)sum.push(`交手 <b>${rel.opps.length}</b> 支对手`);if(nem)sum.push(`最难缠对手 <b>#${nem.n}</b>（${nem.w}胜${nem.l}负）`);if(vic)sum.push(`最常击败 <b>#${vic.n}</b>`);
-  const up=rel.co.filter(c=>c.upcoming);if(up.length)sum.push(`即将同场 ${up.length} 支队伍，最强 <b>#${up[0].n}</b>（OPR ${fmt(power(up[0].n))}）`);
-  return legend+(sum.length?`<div class="insight" style="margin-bottom:12px">🌳 ${sum.join("；")}。</div>`:"")+`<div class="tree-box"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px">${svg}</svg></div>`;
+  const sum=[];if(rel.partners.length)sum.push(`结盟 <b>${rel.partners.length}</b> 队`);if(rel.opps.length)sum.push(`交手 <b>${rel.opps.length}</b> 队`);if(nem)sum.push(`最难缠对手 <b>#${nem.n}</b>（${nem.w}胜${nem.l}负）`);if(vic)sum.push(`击败最多 <b>#${vic.n}</b>`);
+  const up=rel.co.filter(c=>c.upcoming);if(up.length)sum.push(`即将同场 ${up.length} 队，最强 <b>#${up[0].n}</b>（OPR ${fmt(power(up[0].n))}）`);
+  return legend+(sum.length?`<div class="insight" style="margin-bottom:12px">${sum.join("；")}。</div>`:"")+`<div class="tree-box"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px">${svg}</svg></div>`;
 }
+
 function drawerMatches(n){
   let h="";for(const c of codes()){const ms=(E(c).matches||[]).filter(m=>(m.teams||[]).some(t=>t.teamNumber===n));if(!ms.length)continue;
     const w=ms.filter(m=>matchResult(m,n)==="W").length,l=ms.filter(m=>matchResult(m,n)==="L").length;
-    h+=`<div class="h3"><span>${c} · ${esc(evShort(c))}</span><span style="display:flex;gap:8px;align-items:center"><small>${w} 胜 ${l} 负</small><button class="btn btn-ghost btn-sm" onclick="openReplay('${c}',${n})">📺 斗鱼/赛事回放</button></span></div><div style="display:grid;gap:6px">`+ms.map(m=>{
+    h+=`<div class="h3"><span>${c} · ${esc(evShort(c))}</span><span style="display:flex;gap:8px;align-items:center"><small>${w} 胜 ${l} 负</small><button class="btn btn-ghost btn-sm" onclick="openReplay('${c}',${n})">回放 / 斗鱼</button></span></div><div style="display:grid;gap:6px">`+ms.map(m=>{
       const res=matchResult(m,n),me=m.teams.find(t=>t.teamNumber===n),sc=me.alliance==="Red"?m.scores?.red:m.scores?.blue,rc=res==="W"?"var(--green)":res==="L"?"var(--red)":"var(--muted)";
       const chip=(t,k)=>`<button class="tchip ${k} ${t.teamNumber===n?'me':''}" onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`;const p=predict(m);
-      return `<div class="mcard" style="grid-template-columns:86px 1fr 120px 1fr;padding:8px 10px;border-left:4px solid ${rc}"><div><b>${matchLabel(m)}</b><div style="font-size:12px;font-weight:900;color:${rc}">${res==="W"?"胜":res==="L"?"负":res==="T"?"平":"待赛"}</div></div><div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(t=>chip(t,"red")).join("")}</div><div>${m.hasBeenPlayed?`<div class="score nf" style="font-size:15px"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="ssub">Tips ${sc?.tips??"-"} · Swarm ${sc?.swarmRp?"✓":"✗"}</div>`:`<div class="score nf" style="font-size:13px;color:var(--muted)">${fmt(p.pr,0)}:${fmt(p.pb,0)}</div><div class="ssub">OPR 预测</div>`}</div><div class="ally blue">${m.teams.filter(t=>t.alliance==="Blue").map(t=>chip(t,"blue")).join("")}</div></div>`;}).join("")+"</div>";}
-  return h||`<div class="empty"><div class="big">🗓</div>该队在追踪赛事中暂无场次${eventsOf(n).length?"<br/>赛程公布后会自动出现":""}</div>`;
+      return `<div class="mcard" style="grid-template-columns:84px 1fr 120px 1fr;padding:8px 10px;border-left:3px solid ${rc}"><div><b>${matchLabel(m)}</b><div style="font-size:11.5px;font-weight:700;color:${rc}">${res==="W"?"胜":res==="L"?"负":res==="T"?"平":"待赛"}</div></div><div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(t=>chip(t,"red")).join("")}</div><div>${m.hasBeenPlayed?`<div class="score nf" style="font-size:15px"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="ssub">Tips ${sc?.tips??"-"} · Swarm ${sc?.swarmRp?"有":"无"}</div>`:`<div class="score nf" style="font-size:13px;color:var(--muted)">${fmt(p.pr,0)}:${fmt(p.pb,0)}</div><div class="ssub">OPR 预测</div>`}</div><div class="ally blue">${m.teams.filter(t=>t.alliance==="Blue").map(t=>chip(t,"blue")).join("")}</div></div>`;}).join("")+"</div>";}
+  return h||`<div class="empty">该队在追踪赛事中暂无场次</div>`;
 }
 
-/* ============ capability intel ============ */
-const SRC={ftcscout_stats:["FTCScout 赛事统计","var(--primary)"],matches:["逐场计分推算","var(--green)"],awards:["评审奖项","var(--amber)"],scouting:["人工侦察","#db2777"]};
+/* Capability intel */
+const SRC={ftcscout_stats:["FTCScout 统计","var(--primary)"],matches:["逐场计分","var(--green)"],awards:["评审奖项","var(--amber)"],scouting:["人工侦察","#d6336c"]};
 const MANUAL_MAP={auto:"autoRating",scoring:"accuracy",intake:"intakeSpeed",reliability:"reliabilityRating",defense:"defenseRating"};
-function heat(p){if(p==null)return "background:var(--surface2);color:var(--faint)";const h=Math.round(p*1.2);return `background:hsla(${h},75%,45%,.18);color:hsl(${h},70%,${document.body.classList.contains('dark')?62:32}%)`;}
+function heat(p){if(p==null)return "background:var(--surface2);color:var(--faint)";const h=Math.round(p*1.2);return `background:hsla(${h},70%,45%,.16);color:hsl(${h},65%,${document.body.classList.contains('dark')?64:32}%)`;}
 const pct=v=>v==null?"—":(v*100).toFixed(0)+"%";
 function dimEvidence(k,r){
   switch(k){
-    case "auto":return r.autoOpr!=null?`Auto OPR ${fmt(r.autoOpr)} · 自动翻转约 ${fmt((r.autoHiveOpr||0)/20,2)} 次/场`:null;
-    case "scoring":return r.dcOpr!=null?`Teleop OPR ${fmt(r.dcOpr)} · 手动翻转约 ${fmt(r.teleTips,2)} 次/场`:null;
+    case "auto":return r.autoOpr!=null?`Auto OPR ${fmt(r.autoOpr)} · 自动翻转 ${fmt((r.autoHiveOpr||0)/20,2)} 次/场`:null;
+    case "scoring":return r.dcOpr!=null?`Teleop OPR ${fmt(r.dcOpr)} · 手动翻转 ${fmt(r.teleTips,2)} 次/场`:null;
     case "intake":return r.piecesPerMatch!=null?`约 ${fmt(r.piecesPerMatch,0)} 颗花粉/场（推算）· 花园 ${fmt(Math.max(0,r.gardenOpr||0))} 分`:null;
     case "endgame":return r.endParkRate!=null?`终局停车 ${pct(r.endParkRate)} · 自动停车 ${pct(r.autoParkRate)}`:null;
-    case "reliability":return r.leaveRate!=null?`离墙 ${pct(r.leaveRate)} · 得分波动 ${r.cv!=null?pct(r.cv):"—"}${r.noShows?` · 未上场 ${r.noShows} 次`:""}`:null;
+    case "reliability":return r.leaveRate!=null?`离墙 ${pct(r.leaveRate)} · 得分波动 ${r.cv!=null?pct(r.cv):"—"}${r.noShows?` · 未上场 ${r.noShows}`:""}`:null;
     case "discipline":return r.penaltyOpr!=null?`场均送出罚分 ${fmt(r.penaltyOpr)}`:null;
-    case "defense":return r.defense!=null?`让对手比赛事平均${r.defense>=0?"少":"多"}得 ${fmt(Math.abs(r.defense))} 分（DPR，${r.defenseN} 场）`:(r.matchesSeen?`样本不足（需 ≥ 4 场资格赛）`:null);
+    case "defense":return r.defense!=null?`让对手比赛事平均${r.defense>=0?"少":"多"}得 ${fmt(Math.abs(r.defense))} 分（DPR，${r.defenseN} 场）`:(r.matchesSeen?"样本不足（需 ≥ 4 场资格赛）":null);
   }return null;
 }
 function capRadar(nums){
-  const dims=DIMS();if(!dims.length)return "";const N=dims.length,Sz=340,c=Sz/2,R=118;
+  const dims=DIMS();if(!dims.length)return "";const N=dims.length,Sz=340,c=Sz/2,R=116;
   const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[c+Math.cos(a)*R*v,c+Math.sin(a)*R*v];};
   let g="";for(let lv=1;lv<=4;lv++)g+=`<polygon points="${dims.map((_,i)=>pt(i,lv/4).join(",")).join(" ")}" fill="none" stroke="var(--border)"/>`;
-  dims.forEach((d,i)=>{const[x,y]=pt(i,1),[lx,ly]=pt(i,1.19);g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--border)"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text2)">${d.label}</text>`;});
-  nums.forEach((n,j)=>{const a=AN(n);if(!a)return;const col=nums.length===1?"#4f46e5":PALETTE[j];const v=k=>Math.max(.04,(a.dims?.[k]??0)/100);
-    g+=`<polygon points="${dims.map((d,i)=>pt(i,v(d.key)).join(",")).join(" ")}" fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
-    dims.forEach((d,i)=>{if(a.dims?.[d.key]==null)return;const[x,y]=pt(i,v(d.key));g+=`<circle cx="${x}" cy="${y}" r="3.5" fill="${col}"/>`;});
-    if(nums.length===1){const sa=a.scout?.avg||{};const has=Object.keys(MANUAL_MAP).some(k=>sa[MANUAL_MAP[k]]);
-      if(has)g+=`<polygon points="${dims.map((d,i)=>pt(i,Math.max(.04,(sa[MANUAL_MAP[d.key]]||0)/5)).join(",")).join(" ")}" fill="#db2777" fill-opacity=".08" stroke="#db2777" stroke-width="2" stroke-dasharray="5 4"/>`;}});
-  return `<svg viewBox="0 0 ${Sz} ${Sz}" width="100%" style="max-width:360px;display:block;margin:auto">${g}</svg>`;
+  dims.forEach((d,i)=>{const[x,y]=pt(i,1),[lx,ly]=pt(i,1.19);g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--border)"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text2)">${d.label}</text>`;});
+  nums.forEach((n,j)=>{const a=AN(n);if(!a)return;const col=nums.length===1?"#3b5bdb":PALETTE[j];const v=k=>Math.max(.04,(a.dims?.[k]??0)/100);
+    g+=`<polygon points="${dims.map((d,i)=>pt(i,v(d.key)).join(",")).join(" ")}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    dims.forEach((d,i)=>{if(a.dims?.[d.key]==null)return;const[x,y]=pt(i,v(d.key));g+=`<circle cx="${x}" cy="${y}" r="3.2" fill="${col}"/>`;});
+    if(nums.length===1){const sa=a.scout?.avg||{};if(Object.keys(MANUAL_MAP).some(k=>sa[MANUAL_MAP[k]]))g+=`<polygon points="${dims.map((d,i)=>pt(i,Math.max(.04,(sa[MANUAL_MAP[d.key]]||0)/5)).join(",")).join(" ")}" fill="#d6336c" fill-opacity=".08" stroke="#d6336c" stroke-width="1.8" stroke-dasharray="4 4"/>`;}});
+  return `<svg viewBox="0 0 ${Sz} ${Sz}" width="100%" style="max-width:340px;display:block;margin:auto">${g}</svg>`;
 }
 function extLinks(n){
-  const inf=info(n),q=encodeURIComponent(`FTC ${n} ${inf.name||""}`);
-  const evs=[...new Set((team(n).seasonEvents||[]).map(e=>e.eventCode))];
-  const streams=evs.map(c=>`<button class="btn btn-ghost btn-sm" onclick="openReplay('${c}',${n})">📺 ${c} 比赛回放/斗鱼</button>`).join("");
+  const inf=info(n),q=encodeURIComponent(`FTC ${n} ${inf.name||""}`),evs=[...new Set((team(n).seasonEvents||[]).map(e=>e.eventCode))];
+  const streams=evs.map(c=>`<button class="btn btn-ghost btn-sm" onclick="openReplay('${c}',${n})">${c} 回放 / 斗鱼</button>`).join("");
   return `<div style="display:flex;gap:6px;flex-wrap:wrap">
     ${streams}
-    <a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">📊 FTCScout</a>
-    <a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">🏛 FIRST Events</a>
-    ${inf.website?`<a class="btn btn-ghost btn-sm" href="${esc(/^https?:/.test(inf.website)?inf.website:"http://"+inf.website)}" target="_blank">🌐 队伍官网</a>`:""}
-    <a class="btn btn-ghost btn-sm" href="https://www.douyu.com/8250935" target="_blank">🐟 斗鱼FTC频道</a>
-    <a class="btn btn-ghost btn-sm" href="https://search.bilibili.com/all?keyword=${encodeURIComponent("FTC "+n)}" target="_blank">📺 B站视频</a>
-    <a class="btn btn-ghost btn-sm" href="https://www.youtube.com/results?search_query=${q}" target="_blank">▶ YouTube</a>
-    <a class="btn btn-ghost btn-sm" href="https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent("FTC "+n)}" target="_blank">📕 小红书</a>
-    <a class="btn btn-ghost btn-sm" href="https://www.douyin.com/search/${encodeURIComponent("FTC "+n)}" target="_blank">🎵 抖音</a>
-    <a class="btn btn-ghost btn-sm" href="https://www.bing.com/search?q=${q}" target="_blank">🔎 网页搜索</a></div>`;
+    <a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">FTCScout ↗</a>
+    <a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">FIRST Events ↗</a>
+    ${inf.website?`<a class="btn btn-ghost btn-sm" href="${esc(/^https?:/.test(inf.website)?inf.website:"http://"+inf.website)}" target="_blank">官网 ↗</a>`:""}
+    <a class="btn btn-ghost btn-sm" href="https://www.douyu.com/8250935" target="_blank">斗鱼 FTC 频道 ↗</a>
+    <a class="btn btn-ghost btn-sm" href="https://search.bilibili.com/all?keyword=${encodeURIComponent("FTC "+n)}" target="_blank">B站录像 ↗</a>
+    <a class="btn btn-ghost btn-sm" href="https://www.youtube.com/results?search_query=${q}" target="_blank">YouTube ↗</a>
+    <a class="btn btn-ghost btn-sm" href="https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent("FTC "+n)}" target="_blank">小红书 ↗</a>
+    <a class="btn btn-ghost btn-sm" href="https://www.douyin.com/search/${encodeURIComponent("FTC "+n)}" target="_blank">抖音 ↗</a></div>`;
 }
 function drawerIntel(n){
   const a=AN(n);
-  if(!a)return `<div class="empty"><div class="big">🧠</div>该队不在追踪赛事中，暂无能力分析。<br/>可在「概览」里把它参加的赛事加入追踪。</div><div class="h3">📡 更多信息渠道</div>${extLinks(n)}`;
+  if(!a)return `<div class="empty">该队不在追踪赛事中，暂无能力分析。</div><div class="h3">更多信息渠道</div>${extLinks(n)}`;
   const r=a.raw||{},sm=a.summary||{};
   const srcs=(a.sources||[]).map(s=>`<span class="evp" style="color:${SRC[s]?.[1]};border-color:${SRC[s]?.[1]}">${SRC[s]?.[0]||s}</span>`).join("");
-  const cards=DIMS().map(d=>{const p=a.dims?.[d.key];const ev=dimEvidence(d.key,r);const man=MANUAL_MAP[d.key]&&a.scout?.avg?.[MANUAL_MAP[d.key]];
-    return `<div class="sc" title="${esc(d.desc)}"><div class="l" style="display:flex;justify-content:space-between"><span><b style="color:var(--text)">${d.label}</b></span><span class="nf" style="font-weight:900;${heat(p)};padding:0 7px;border-radius:6px">${p==null?"—":p}</span></div>
-      <div class="pctl"><i style="width:${p??0}%;background:hsl(${Math.round((p??0)*1.2)},70%,45%)"></i></div>
-      <div class="s" style="margin-top:5px;min-height:30px">${ev?esc(ev):"暂无数据"}${man?`<br/><span style="color:#db2777">人工评分 ${fmt(man,1)}/5</span>`:""}</div></div>`;}).join("");
-  const rp=r.swarmRate!=null?`<div class="scards" style="grid-template-columns:repeat(4,1fr)">${[["Swarm RP 率",r.swarmRate],["Pollinator 1 率",r.p1Rate],["Pollinator 2 率",r.p2Rate],["场均翻转(联盟)",null,r.tipsAvg]].map(([l,v,x])=>`<div class="sc"><div class="l">${l}</div><div class="v nf" style="font-size:18px">${x!=null?fmt(x,1):pct(v)}</div></div>`).join("")}</div>`:"";
-  return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div class="tsub">样本 <b>${a.n}</b> 场资格赛${r.matchesSeen?` · 逐场数据 ${r.matchesSeen} 场`:""} · 置信度 <b>${a.confidence}</b>${a.events?.length?` · 来自 ${a.events.map(e=>e.code).join(" / ")}`:""}</div><div>${srcs}</div></div>
-  ${a.n===0&&!r.matchesSeen?`<div class="insight" style="margin-bottom:12px">⚠️ 该队本赛季还没有任何比赛数据。${oprP(n)!=null?`上赛季 OPR ${fmt(oprP(n))}。`:""}建议通过下方渠道查看视频，或在「📝 侦察笔记」里记录现场观察。</div>`:""}
-  <div class="cmp-grid" style="grid-template-columns:minmax(260px,340px) 1fr"><div>${capRadar([n])}<div class="tsub" style="text-align:center">实线：数据百分位${a.scout?.count?" · <span style='color:#db2777'>虚线：人工侦察</span>":""}</div></div>
-  <div>${(sm.strengths?.length||sm.weaknesses?.length)?`<div class="insight" style="margin-bottom:10px">${sm.strengths?.length?`💪 强项：<b>${sm.strengths.join("、")}</b>`:""}${sm.strengths?.length&&sm.weaknesses?.length?"<br/>":""}${sm.weaknesses?.length?`⚠️ 短板：<b>${sm.weaknesses.join("、")}</b>`:""}</div>`:""}
-    ${sm.tips?.length?`<div class="verdict">${sm.tips.map(t=>`<div>🎯 ${esc(t)}</div>`).join("")}</div>`:`<div class="tsub">暂无特别的战术提示</div>`}</div></div>
-  <div class="h3">各项能力 <small>分数 = 在追踪的 ${Object.keys(D.analysis||{}).length} 支队伍中的百分位</small></div>
+  const cards=DIMS().map(d=>{const p=a.dims?.[d.key],ev=dimEvidence(d.key,r),man=MANUAL_MAP[d.key]&&a.scout?.avg?.[MANUAL_MAP[d.key]];
+    return `<div class="sc" title="${esc(d.desc)}"><div class="l" style="display:flex;justify-content:space-between"><b style="color:var(--text)">${d.label}</b><span class="nf" style="font-weight:700;${heat(p)};padding:0 6px;border-radius:5px">${p==null?"—":p}</span></div>
+      <div class="pctl"><i style="width:${p??0}%;background:hsl(${Math.round((p??0)*1.2)},65%,45%)"></i></div>
+      <div class="s" style="margin-top:5px;min-height:28px">${ev?esc(ev):"暂无数据"}${man?`<br/><span style="color:#d6336c">人工评分 ${fmt(man,1)}/5</span>`:""}</div></div>`;}).join("");
+  const rp=r.swarmRate!=null?`<div class="scards" style="grid-template-columns:repeat(4,1fr)">${[["Swarm RP 率",r.swarmRate],["Pollinator 1",r.p1Rate],["Pollinator 2",r.p2Rate],["联盟场均翻转",null,r.tipsAvg]].map(([l,v,x])=>`<div class="sc"><div class="l">${l}</div><div class="v nf" style="font-size:17px">${x!=null?fmt(x,1):pct(v)}</div></div>`).join("")}</div>`:"";
+  return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div class="tsub">样本 <b>${a.n}</b> 场资格赛${r.matchesSeen?` · 逐场 ${r.matchesSeen} 场`:""} · 置信度 <b>${a.confidence}</b>${a.events?.length?` · ${a.events.map(e=>e.code).join(" / ")}`:""}</div><div>${srcs}</div></div>
+  ${a.n===0&&!r.matchesSeen?`<div class="insight" style="margin-bottom:12px">该队本赛季尚无比赛数据。${oprP(n)!=null?`上赛季 OPR ${fmt(oprP(n))}。`:""}可通过下方视频渠道或「侦察笔记」补充。</div>`:""}
+  <div class="cmp-grid" style="grid-template-columns:minmax(250px,330px) 1fr"><div>${capRadar([n])}<div class="tsub" style="text-align:center">实线：数据百分位${a.scout?.count?" · <span style='color:#d6336c'>虚线：人工侦察</span>":""}</div></div>
+  <div>${(sm.strengths?.length||sm.weaknesses?.length)?`<div class="insight" style="margin-bottom:10px">${sm.strengths?.length?`强项：<b>${sm.strengths.join("、")}</b>`:""}${sm.strengths?.length&&sm.weaknesses?.length?"<br/>":""}${sm.weaknesses?.length?`短板：<b>${sm.weaknesses.join("、")}</b>`:""}</div>`:""}
+    ${sm.tips?.length?`<div class="verdict">${sm.tips.map(t=>`<div>${esc(t)}</div>`).join("")}</div>`:`<div class="tsub">暂无特别战术提示</div>`}</div></div>
+  <div class="h3">各项能力 <small>追踪的 ${Object.keys(D.analysis||{}).length} 支队伍内百分位</small></div>
   <div class="scards" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr))">${cards}</div>
-  ${rp?`<div class="h3">排位分（RP）达成情况 <small>所在联盟</small></div>${rp}`:""}
-  ${r.sos!=null?`<div class="tsub">平均面对的对手联盟强度（OPR 之和）：<b>${fmt(r.sos)}</b>${r.playoffW+r.playoffL?` · 淘汰赛 ${r.playoffW} 胜 ${r.playoffL} 负`:""}</div>`:""}
+  ${rp?`<div class="h3">排位分达成情况 <small>所在联盟</small></div>${rp}`:""}
+  ${r.sos!=null?`<div class="tsub">平均面对的对手联盟 OPR 之和：<b>${fmt(r.sos)}</b>${r.playoffW+r.playoffL?` · 淘汰赛 ${r.playoffW} 胜 ${r.playoffL} 负`:""}</div>`:""}
   ${a.judged?.length?`<div class="h3">评审认可</div>${a.judged.map(j=>`<span class="tag">${j.code} · ${esc(j.label)} 第${j.placement}名</span>`).join("")}`:""}
   ${a.scout?.count?`<div class="h3">人工侦察摘要 <small><a href="javascript:setDTab('scout')" style="color:var(--primary)">查看 ${a.scout.count} 条笔记 →</a></small></div>${scoutDigest(n)}`:""}
-  <div class="h3">📡 更多信息渠道 <small>比赛视频 / 社媒 / 官网</small></div>${extLinks(n)}
-  <details style="margin-top:14px"><summary class="tsub" style="cursor:pointer">指标怎么算的？</summary><div class="tsub" style="margin-top:6px;line-height:1.7">${DIMS().map(d=>`<b>${d.label}</b>：${esc(d.desc)}`).join("<br/>")}<br/>FTC 计分只记录联盟总分与每台车的离墙/停车，因此 Intake、防守属于<b>统计推算</b>，结合人工侦察与比赛视频判断更可靠。</div></details>`;
+  <div class="h3">更多信息渠道 <small>回放 / 社媒 / 官网</small></div>${extLinks(n)}
+  <details style="margin-top:14px"><summary class="tsub" style="cursor:pointer">指标计算说明</summary><div class="tsub" style="margin-top:6px;line-height:1.7">${DIMS().map(d=>`<b>${d.label}</b>：${esc(d.desc)}`).join("<br/>")}</div></details>`;
 }
 function mode(arr){const c={};for(const x of arr)if(x)c[x]=(c[x]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0];}
 function scoutDigest(n){
   const es=scoutOf(n);if(!es.length)return "";const avg=AN(n)?.scout?.avg||{};
-  const facts=[["Intake",mode(es.map(e=>e.intakeType))],["发射/放置",mode(es.map(e=>e.shooterType))],["底盘",mode(es.map(e=>e.drivetrain))],["场上角色",mode(es.map(e=>e.role))]].filter(x=>x[1]);
-  const rl={intakeSpeed:"吸球速度",accuracy:"进球精度",autoRating:"自动",defenseRating:"防守",antiDefense:"抗防守",reliabilityRating:"可靠性",driverSkill:"操作手"};
-  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${facts.map(([k,v])=>`<span class="tag" style="background:rgba(219,39,119,.1);color:#db2777">${k}：${esc(v)}</span>`).join("")}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(avg).map(([k,v])=>`<span class="evp">${rl[k]||k} ${"★".repeat(Math.round(v))}${"☆".repeat(5-Math.round(v))} ${fmt(v,1)}</span>`).join("")}</div>`;
+  const facts=[["Intake",mode(es.map(e=>e.intakeType))],["发射/放置",mode(es.map(e=>e.shooterType))],["底盘",mode(es.map(e=>e.drivetrain))],["角色",mode(es.map(e=>e.role))]].filter(x=>x[1]);
+  const rl={intakeSpeed:"吸球",accuracy:"精度",autoRating:"自动",defenseRating:"防守",antiDefense:"抗防",reliabilityRating:"可靠",driverSkill:"操作手"};
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${facts.map(([k,v])=>`<span class="tag" style="background:var(--red-soft);color:var(--red)">${k}：${esc(v)}</span>`).join("")}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(avg).map(([k,v])=>`<span class="evp">${rl[k]||k} ${fmt(v,1)}/5</span>`).join("")}</div>`;
 }
 
-/* ---- scouting notes ---- */
 const SCOUT_SELECTS={intakeType:["滚筒 Roller","传送带/履带","爪子 Claw","毛刷/泡棉轮","其他"],shooterType:["飞轮发射","弹射/投石","直接放置","其他"],drivetrain:["麦克纳姆轮","坦克/差速","Swerve 舵轮","全向轮 X-Drive","其他"],role:["主攻手","辅助/喂球","防守","全能"],source:["赛场观察","维修区访谈","比赛视频","队伍社媒","其他"]};
 const SCOUT_RATINGS=[["intakeSpeed","吸球速度"],["accuracy","进球精度"],["autoRating","自动稳定性"],["defenseRating","防守能力"],["antiDefense","抗防守"],["reliabilityRating","车况可靠性"],["driverSkill","操作手水平"]];
 const SEL_LABEL={intakeType:"Intake 形式",shooterType:"发射/放置",drivetrain:"底盘",role:"场上角色",source:"信息来源"};
 function drawerScout(n){
   const es=[...scoutOf(n)].reverse();
   const sel=k=>`<label class="tsub">${SEL_LABEL[k]}<select class="inp" id="sf_${k}" style="padding:7px 10px;margin-top:3px"><option value="">—</option>${SCOUT_SELECTS[k].map(o=>`<option>${o}</option>`).join("")}</select></label>`;
-  const star=([k,l])=>`<div class="tsub">${l}<div class="stars" data-k="${k}" data-v="0" style="display:flex;gap:2px;margin-top:2px">${[1,2,3,4,5].map(i=>`<button type="button" onclick="setStar(this,${i})" style="border:0;background:none;font-size:20px;cursor:pointer;color:var(--faint);padding:0 1px">★</button>`).join("")}</div></div>`;
+  const star=([k,l])=>`<div class="tsub">${l}<div class="stars" data-k="${k}" data-v="0" style="display:flex;gap:3px;margin-top:3px">${[1,2,3,4,5].map(i=>`<button type="button" onclick="setStar(this,${i})" style="border:1px solid var(--border);background:var(--surface);width:24px;height:24px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--muted)">${i}</button>`).join("")}</div></div>`;
   const list=es.length?es.map(e=>`<div class="sc" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px"><div class="tsub"><b style="color:var(--text)">${esc(e.author||"匿名")}</b> · ${esc(e.source||"")} · ${(e.ts||"").slice(5,16).replace("T"," ")}</div><button class="btn btn-ghost btn-sm" onclick="deleteScout(${n},'${e.id}')">删除</button></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${["intakeType","shooterType","drivetrain","role"].filter(k=>e[k]).map(k=>`<span class="evp">${SEL_LABEL[k]}：${esc(e[k])}</span>`).join("")}${SCOUT_RATINGS.filter(([k])=>e[k]).map(([k,l])=>`<span class="evp">${l} ${e[k]}/5</span>`).join("")}</div>
-    ${e.autoDesc?`<div class="tsub">🤖 自动：${esc(e.autoDesc)}</div>`:""}${e.notes?`<div style="font-size:13px;margin-top:3px;white-space:pre-wrap">${esc(e.notes)}</div>`:""}</div>`).join(""):`<div class="tsub" style="margin-bottom:8px">还没有侦察笔记。比赛日在场边 / 维修区观察后随手记录，队友打开同一页面即可共享。</div>`;
+    ${e.autoDesc?`<div class="tsub">自动：${esc(e.autoDesc)}</div>`:""}${e.notes?`<div style="font-size:13px;margin-top:3px;white-space:pre-wrap">${esc(e.notes)}</div>`:""}</div>`).join(""):`<div class="tsub" style="margin-bottom:8px">还没有侦察笔记。现场或看回放后随手记下，全队共享。</div>`;
   return `${es.length?`<div class="h3" style="margin-top:0">汇总 <small>${es.length} 条</small></div>${scoutDigest(n)}`:""}
-  <div class="h3">➕ 新增侦察记录</div>
+  <div class="h3">新增侦察记录</div>
   <div class="sc"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${["intakeType","shooterType","drivetrain","role","source"].map(sel).join("")}<label class="tsub">记录人<input class="inp" id="sf_author" style="padding:7px 10px;margin-top:3px" value="${esc(localStorage.getItem('ftc_author')||'')}" placeholder="你的名字"/></label></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px">${SCOUT_RATINGS.map(star).join("")}</div>
-    <input class="inp" id="sf_autoDesc" style="margin-top:10px" placeholder="自动路线（如：观众侧出发，预装 4 球首翻后去花园补球…）"/>
-    <textarea class="inp" id="sf_notes" rows="3" style="margin-top:8px;resize:vertical" placeholder="其他观察：吸球是否卡球、会不会防守、车况问题、操作习惯…"></textarea>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px">${SCOUT_RATINGS.map(star).join("")}</div>
+    <input class="inp" id="sf_autoDesc" style="margin-top:10px" placeholder="自动路线描述…"/>
+    <textarea class="inp" id="sf_notes" rows="3" style="margin-top:8px;resize:vertical" placeholder="其他观察：吸球是否卡顿、防守习惯、车况…"></textarea>
     <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-primary" onclick="submitScout(${n})">保存记录</button></div></div>
   <div class="h3">历史记录</div>${list}`;
 }
-function setStar(btn,v){const box=btn.parentElement;box.dataset.v=box.dataset.v==v?0:v;[...box.children].forEach((b,i)=>b.style.color=i<box.dataset.v?"#f59e0b":"var(--faint)");}
+function setStar(btn,v){const box=btn.parentElement;box.dataset.v=box.dataset.v==v?0:v;[...box.children].forEach((b,i)=>{const on=i<box.dataset.v;b.style.background=on?"var(--primary)":"var(--surface)";b.style.borderColor=on?"var(--primary)":"var(--border)";b.style.color=on?"#fff":"var(--muted)";});}
 async function postScout(url,body){
-  const h={"Content-Type":"application/json"};const tk=localStorage.getItem("ftc_scout_token");if(tk)h["X-Scout-Token"]=tk;
+  const h={"Content-Type":"application/json"},tk=localStorage.getItem("ftc_scout_token");if(tk)h["X-Scout-Token"]=tk;
   let r=await fetch(url,{method:"POST",headers:h,body:body?JSON.stringify(body):undefined});
-  if(r.status===403){const t=prompt("该服务开启了侦察口令，请输入：");if(!t)throw new Error("需要口令");localStorage.setItem("ftc_scout_token",t);return postScout(url,body);}
+  if(r.status===403){const t=prompt("请输入队内侦察口令：");if(!t)throw new Error("需要口令");localStorage.setItem("ftc_scout_token",t);return postScout(url,body);}
   const j=await r.json();if(!r.ok)throw new Error(j.message||"保存失败");return j;
 }
 async function submitScout(n){
@@ -847,102 +863,97 @@ async function submitScout(n){
   for(const k of ["author","autoDesc","notes"]){const v=$("sf_"+k)?.value.trim();if(v)e[k]=v;}
   if(Object.keys(e).filter(k=>k!=="author").length===0){toast("请至少填写一项");return;}
   if(e.author)localStorage.setItem("ftc_author",e.author);
-  try{await postScout(`/api/scout/${n}`,e);toast("✅ 已保存侦察记录，队友刷新即可看到");await loadData(true);}catch(err){toast("⚠️ "+err.message);}
+  try{await postScout(`/api/scout/${n}`,e);toast("已保存侦察记录");await loadData(true);}catch(err){toast(err.message);}
 }
-async function deleteScout(n,id){if(!confirm("删除这条记录？"))return;try{await postScout(`/api/scout/${n}/delete?id=${id}`);toast("已删除");await loadData(true);}catch(e){toast("⚠️ "+e.message);}}
+async function deleteScout(n,id){if(!confirm("删除这条记录？"))return;try{await postScout(`/api/scout/${n}/delete?id=${id}`);toast("已删除");await loadData(true);}catch(e){toast(e.message);}}
 
-/* ---- capability matrix view ---- */
 function renderIntel(el){
-  const dims=DIMS();if(!D.analysis||!dims.length){el.innerHTML=`<div class="empty"><div class="big">🧠</div>能力分析生成中，稍后刷新…</div>`;return;}
+  const dims=DIMS();if(!D.analysis||!dims.length){el.innerHTML=`<div class="empty">能力分析生成中…</div>`;return;}
   let rows=filteredNums().map(n=>({n,a:AN(n)})).filter(x=>x.a);
   const key=sortCol.startsWith("dim_")?sortCol.slice(4):null;
   rows.sort((x,y)=>{if(key){const d=sortAsc?1:-1;return ((x.a.dims?.[key]??-1)-(y.a.dims?.[key]??-1))*d;}if(sortCol==="n")return (x.n-y.n)*(sortAsc?1:-1);return (power(y.n)??-1)-(power(x.n)??-1);});
-  if(!rows.length){el.innerHTML=`<div class="empty"><div class="big">🔎</div>没有符合条件的队伍</div>`;return;}
+  if(!rows.length){el.innerHTML=`<div class="empty">没有符合条件的队伍</div>`;return;}
   const ar=c=>sortCol===c?(sortAsc?" ▲":" ▼"):"";
-  el.innerHTML=`<div class="tw"><table><thead><tr><th onclick="sortBy('n')">队伍${ar('n')}</th><th class="r" onclick="sortBy('default')">${S()} OPR</th>${dims.map(d=>`<th class="c" title="${esc(d.desc)}" onclick="sortBy('dim_${d.key}')">${d.label}${ar('dim_'+d.key)}</th>`).join("")}<th class="c hide-sm">样本</th><th class="hide-sm">情报摘要</th></tr></thead><tbody>
-  ${rows.map(({n,a})=>{const sm=a.summary||{};const sc=scoutOf(n).length;return `<tr class="${n===myTeam?'mine':''}" onclick="openTeamTab(${n},'intel')"><td><div class="tcell" style="min-width:180px">${avatar(n,30)}<div style="min-width:0"><span class="tnum">#${n}</span> <span class="tname">${esc(tname(n).slice(0,16))}</span>${n===myTeam?" ⭐":""}<div class="tsub">${tier(n).l}${sc?` · 📝${sc}`:""}</div></div></div></td>
-    <td class="r nf"><b>${fmt(power(n))}</b></td>${dims.map(d=>{const p=a.dims?.[d.key];return `<td class="c"><span class="nf" style="display:inline-block;min-width:38px;padding:4px 6px;border-radius:7px;font-weight:800;${heat(p)}" title="${esc(dimEvidence(d.key,a.raw||{})||'暂无数据')}">${p??"—"}</span></td>`;}).join("")}
-    <td class="c hide-sm tsub">${a.n} 场<br/>${a.confidence}</td><td class="hide-sm" style="max-width:260px"><div class="tsub">${sm.strengths?.length?`<span style="color:var(--green)">💪 ${sm.strengths.join("、")}</span> `:""}${sm.weaknesses?.length?`<span style="color:var(--red)">⚠ ${sm.weaknesses.join("、")}</span>`:""}${!sm.strengths?.length&&!sm.weaknesses?.length?(a.n?"各项中等":"暂无本季数据"):""}</div></td></tr>`;}).join("")}
-  </tbody></table></div><div class="tsub" style="padding:10px 14px">数据来源：FTCScout 各队本季全部赛事统计 + ${Object.keys(D.extEvents||{}).length+codes().length} 站赛事逐场计分 + 评审奖项 + 人工侦察笔记。鼠标悬停格子可看原始依据。</div>`;
+  el.innerHTML=`<div class="tw"><table><thead><tr><th onclick="sortBy('n')">队伍${ar('n')}</th><th class="r" onclick="sortBy('default')">${S()} OPR</th>${dims.map(d=>`<th class="c" title="${esc(d.desc)}" onclick="sortBy('dim_${d.key}')">${d.label}${ar('dim_'+d.key)}</th>`).join("")}<th class="c hide-sm">样本</th><th class="hide-sm">强弱摘要</th></tr></thead><tbody>
+  ${rows.map(({n,a})=>{const sm=a.summary||{},sc=scoutOf(n).length;return `<tr class="${n===myTeam?'mine':''}" onclick="openTeamTab(${n},'intel')"><td><div class="tcell" style="min-width:180px">${teamBadge(n)}<div style="min-width:0"><span class="tname">${esc(tname(n).slice(0,16))}</span>${n===myTeam?'<span class="my-tag">己队</span>':""}<div class="tsub">${tier(n).l}${sc?` · ${sc} 条笔记`:""}</div></div></div></td>
+    <td class="r nf"><b>${fmt(power(n))}</b></td>${dims.map(d=>{const p=a.dims?.[d.key];return `<td class="c"><span class="nf" style="display:inline-block;min-width:36px;padding:3px 6px;border-radius:6px;font-weight:700;${heat(p)}" title="${esc(dimEvidence(d.key,a.raw||{})||'暂无数据')}">${p??"—"}</span></td>`;}).join("")}
+    <td class="c hide-sm tsub">${a.n} 场<br/>${a.confidence}</td><td class="hide-sm" style="max-width:250px"><div class="tsub">${sm.strengths?.length?`<span style="color:var(--green)">强：${sm.strengths.join("、")}</span> `:""}${sm.weaknesses?.length?`<span style="color:var(--red)">弱：${sm.weaknesses.join("、")}</span>`:""}${!sm.strengths?.length&&!sm.weaknesses?.length?(a.n?"均衡":"暂无本季数据"):""}</div></td></tr>`;}).join("")}
+  </tbody></table></div><div class="tsub" style="padding:10px 14px">数据来源：FTCScout 全季赛事统计 + ${Object.keys(D.extEvents||{}).length+codes().length} 站逐场计分 + 评审奖项 + 人工侦察笔记。悬停数字可看原始依据。</div>`;
 }
 
-/* ============ compare ============ */
-function toggleCompare(n){if(!n)return;if(compare.includes(n))compare=compare.filter(x=>x!==n);else{if(compare.length>=4){toast("对比栏最多 4 支队伍");return;}compare.push(n);toast(`已加入对比：#${n}（共 ${compare.length} 队）`);}
+/* Compare */
+function toggleCompare(n){if(!n)return;if(compare.includes(n))compare=compare.filter(x=>x!==n);else{if(compare.length>=4){toast("最多同时对比 4 支队伍");return;}compare.push(n);toast(`已加入对比：#${n}`);}
   localStorage.setItem("ftc_cmp",JSON.stringify(compare));renderTray();renderFilters();if(view==="rank"||view==="scatter")renderContent();if(curTeam)renderDrawer();}
 function clearCompare(){compare=[];localStorage.setItem("ftc_cmp","[]");renderTray();renderFilters();renderContent();}
-function renderTray(){$("tray").classList.toggle("show",compare.length>0);$("trayChips").innerHTML=compare.map((n,i)=>`<span class="tray-chip" style="background:${PALETTE[i]}" onclick="openTeam(${n})" title="${esc(tname(n))}">#${n}<button onclick="event.stopPropagation();toggleCompare(${n})">×</button></span>`).join("");}
-async function openCompare(){if(compare.length<2){toast("至少选择 2 支队伍（榜单点 ＋ 或档案点 ⚖）");return;}
+function renderTray(){$("tray").classList.toggle("show",compare.length>0);$("trayChips").innerHTML=compare.map((n,i)=>`<span class="tray-chip" style="background:${PALETTE[i]}" onclick="openTeam(${n})">#${n}<button onclick="event.stopPropagation();toggleCompare(${n})">×</button></span>`).join("");}
+async function openCompare(){if(compare.length<2){toast("请至少选择 2 支队伍");return;}
   const miss=compare.filter(n=>!team(n).info);
   if(miss.length){$("cmpBody").innerHTML=`<div class="sk" style="height:120px"></div>`;$("cmpModal").classList.add("open");await Promise.all(miss.map(n=>fetch(`/api/team/${n}?live=1`).then(r=>r.json()).then(j=>{if(j.team)remoteTeams[String(n)]=j.team;}).catch(()=>{})));}
   $("cmpBody").innerHTML=compareHTML(compare,false);$("cmpModal").classList.add("open");}
 function closeCompare(){$("cmpModal").classList.remove("open");}
-function copyCompareLink(){navigator.clipboard?.writeText(location.origin+location.pathname+"#compare="+compare.join(","));toast("🔗 已复制对比链接");}
-function copyLink(){navigator.clipboard?.writeText(location.href);toast("🔗 已复制该队伍链接");}
+function copyCompareLink(){navigator.clipboard?.writeText(location.origin+location.pathname+"#compare="+compare.join(","));toast("已复制对比链接");}
+function copyLink(){navigator.clipboard?.writeText(location.href);toast("已复制队伍链接");}
 function metricsOf(n){const q=qs(n)||{},rec=seasonRecord(n);return{tot:q.tot?.value??null,auto:q.auto?.value??null,dc:q.dc?.value??null,eg:q.eg?.value??null,prev:oprP(n),rate:rec.rate};}
 function radarSVG(nums){
   const axes=[["tot","总 OPR"],["auto","Auto"],["dc","Teleop"],["eg","终局"],["prev",`${S()-1} OPR`],["rate","胜率"]];
   const mx={};for(const[k]of axes)mx[k]=k==="rate"?1:Math.max(maxOf(n=>metricsOf(n)[k]),...nums.map(n=>metricsOf(n)[k]||0));
-  const Sz=340,c=Sz/2,R=118,N=axes.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[c+Math.cos(a)*R*v,c+Math.sin(a)*R*v];};
+  const Sz=330,c=Sz/2,R=114,N=axes.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[c+Math.cos(a)*R*v,c+Math.sin(a)*R*v];};
   let g="";for(let lv=1;lv<=4;lv++)g+=`<polygon points="${axes.map((_,i)=>pt(i,lv/4).join(",")).join(" ")}" fill="none" stroke="var(--border)"/>`;
-  axes.forEach(([k,l],i)=>{const[x,y]=pt(i,1),[lx,ly]=pt(i,1.2);g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--border)"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text2)">${l}</text>`;});
-  nums.forEach((n,j)=>{const m=metricsOf(n);const v=k=>Math.max(.03,Math.min(1,(m[k]??0)/(mx[k]||1)));g+=`<polygon points="${axes.map(([k],i)=>pt(i,v(k)).join(",")).join(" ")}" fill="${PALETTE[j]}" fill-opacity=".14" stroke="${PALETTE[j]}" stroke-width="2.5" stroke-linejoin="round"/>`;axes.forEach(([k],i)=>{const[x,y]=pt(i,v(k));g+=`<circle cx="${x}" cy="${y}" r="3.5" fill="${PALETTE[j]}"/>`;});});
-  return `<svg viewBox="0 0 ${Sz} ${Sz}" width="100%" style="max-width:380px;display:block;margin:auto">${g}</svg><div class="tsub" style="text-align:center">各维度按追踪队伍中的最大值归一化</div>`;
+  axes.forEach(([k,l],i)=>{const[x,y]=pt(i,1),[lx,ly]=pt(i,1.2);g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--border)"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text2)">${l}</text>`;});
+  nums.forEach((n,j)=>{const m=metricsOf(n),v=k=>Math.max(.03,Math.min(1,(m[k]??0)/(mx[k]||1)));g+=`<polygon points="${axes.map(([k],i)=>pt(i,v(k)).join(",")).join(" ")}" fill="${PALETTE[j]}" fill-opacity=".13" stroke="${PALETTE[j]}" stroke-width="2.2" stroke-linejoin="round"/>`;axes.forEach(([k],i)=>{const[x,y]=pt(i,v(k));g+=`<circle cx="${x}" cy="${y}" r="3.2" fill="${PALETTE[j]}"/>`;});});
+  return `<svg viewBox="0 0 ${Sz} ${Sz}" width="100%" style="max-width:350px;display:block;margin:auto">${g}</svg><div class="tsub" style="text-align:center">各维度按追踪队伍最大值归一化</div>`;
 }
 function capCompare(nums){
   if(!DIMS().length||!nums.some(n=>AN(n)))return "";
-  const rows=DIMS().map(d=>{const vals=nums.map(n=>AN(n)?.dims?.[d.key]??null);const valid=vals.filter(v=>v!=null);const best=Math.max(...valid);
+  const rows=DIMS().map(d=>{const vals=nums.map(n=>AN(n)?.dims?.[d.key]??null),valid=vals.filter(v=>v!=null),best=Math.max(...valid);
     return `<div class="metric-row"><div class="mr-l" title="${esc(d.desc)}">${d.label}</div><div class="mr-bars">${vals.map((v,i)=>`<div class="mr-bar" title="${esc(dimEvidence(d.key,AN(nums[i])?.raw||{})||'')}"><div class="tr"><div class="fl" style="width:${v??0}%;background:${PALETTE[i]}"></div></div><div class="vv nf ${v!=null&&v===best&&valid.length>1?'best':''}">${v??"—"}</div></div>`).join("")}</div></div>`;}).join("");
   const diffs=[];
-  if(nums.length===2){const[a,b]=nums.map(AN);if(a&&b)for(const d of DIMS()){const x=a.dims?.[d.key],y=b.dims?.[d.key];if(x!=null&&y!=null&&Math.abs(x-y)>=35)diffs.push(`${d.label}：<b style="color:${PALETTE[x>y?0:1]}">#${x>y?nums[0]:nums[1]}</b> 明显更强（${Math.max(x,y)} vs ${Math.min(x,y)}）`);}}
-  return `<div class="h3">🧠 能力画像对比 <small>百分位，悬停看依据</small></div><div class="cmp-grid"><div>${capRadar(nums)}</div><div>${rows}${diffs.length?`<div class="verdict" style="margin-top:8px">${diffs.map(x=>`<div>🔍 ${x}</div>`).join("")}</div>`:""}</div></div>`;
+  if(nums.length===2){const[a,b]=nums.map(AN);if(a&&b)for(const d of DIMS()){const x=a.dims?.[d.key],y=b.dims?.[d.key];if(x!=null&&y!=null&&Math.abs(x-y)>=35)diffs.push(`${d.label}：<b style="color:${PALETTE[x>y?0:1]}">#${x>y?nums[0]:nums[1]}</b> 优势明显（${Math.max(x,y)} vs ${Math.min(x,y)}）`);}}
+  return `<div class="h3">能力画像对比 <small>百分位，悬停看依据</small></div><div class="cmp-grid"><div>${capRadar(nums)}</div><div>${rows}${diffs.length?`<div class="verdict" style="margin-top:8px">${diffs.map(x=>`<div>${x}</div>`).join("")}</div>`:""}</div></div>`;
 }
 function compareHTML(nums,inline){
   const ms=nums.map(metricsOf);
-  const heads=`<div class="cmp-heads" style="grid-template-columns:repeat(${nums.length},minmax(0,1fr))">${nums.map((n,i)=>`<div class="ch" style="--c:${PALETTE[i]}" onclick="${inline?'':'closeCompare();'}openTeam(${n})">${avatar(n,40)}<div style="min-width:0"><div style="font-weight:900;color:${PALETTE[i]}">#${n}${n===myTeam?" ⭐":""}</div><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</div><span class="tier ${tier(n).c}">${tier(n).l}</span></div></div>`).join("")}</div>`;
+  const heads=`<div class="cmp-heads" style="grid-template-columns:repeat(${nums.length},minmax(0,1fr))">${nums.map((n,i)=>`<div class="ch" style="--c:${PALETTE[i]}" onclick="${inline?'':'closeCompare();'}openTeam(${n})"><div style="min-width:0"><div style="font-weight:800;color:${PALETTE[i]}">#${n}${n===myTeam?' (己队)':''}</div><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</div><span class="tier ${tier(n).c}" style="margin-top:3px">${tier(n).l}</span></div></div>`).join("")}</div>`;
   const rows=[["tot",`${S()} 总 OPR`,1],["auto","Auto OPR",1],["dc","Teleop OPR",1],["eg","终局 OPR",1],["prev",`${S()-1} OPR`,1],["rate","本季胜率",0]];
   const bars=rows.map(([k,l,isN])=>{const vals=ms.map(m=>m[k]),valid=vals.filter(v=>v!=null),mx=Math.max(...valid,1e-4),best=Math.max(...valid);
     return `<div class="metric-row"><div class="mr-l">${l}</div><div class="mr-bars">${vals.map((v,i)=>`<div class="mr-bar"><div class="tr"><div class="fl" style="width:${v!=null?Math.max(2,v/mx*100):0}%;background:${PALETTE[i]}"></div></div><div class="vv nf ${v!=null&&v===best&&valid.length>1?'best':''}">${v==null?"—":isN?fmt(v):(v*100).toFixed(0)+"%"}</div></div>`).join("")}</div></div>`;}).join("");
-  const v=[];const valid=nums.map((n,i)=>({n,i,m:ms[i]})).filter(x=>x.m.tot!=null);
+  const v=[],valid=nums.map((n,i)=>({n,i,m:ms[i]})).filter(x=>x.m.tot!=null);
   if(valid.length>=2){const s=[...valid].sort((a,b)=>b.m.tot-a.m.tot),A=s[0],B=s[s.length-1],d=A.m.tot-B.m.tot;
-    v.push(`📈 综合实力：<b style="color:${PALETTE[A.i]}">#${A.n}</b> 最强（OPR ${fmt(A.m.tot)}），领先 #${B.n} 约 <b>${fmt(d)}</b> 分/场${d<10?"，非常接近":d<30?"，有明显差距":"，不在一个档次"}。`);
+    v.push(`综合实力：<b style="color:${PALETTE[A.i]}">#${A.n}</b> 最强（OPR ${fmt(A.m.tot)}），领先 #${B.n} 约 <b>${fmt(d)}</b> 分/场。`);
     const sa=[...valid].sort((a,b)=>b.m.auto-a.m.auto)[0],sd=[...valid].sort((a,b)=>b.m.dc-a.m.dc)[0];
-    v.push(`🤖 自动最强 <b style="color:${PALETTE[sa.i]}">#${sa.n}</b>（${fmt(sa.m.auto)}）；🎮 手动最强 <b style="color:${PALETTE[sd.i]}">#${sd.n}</b>（${fmt(sd.m.dc)}）。`);
-    if(nums.length===2&&valid.length===2){const p=1/(1+Math.exp(-(valid[0].m.tot-valid[1].m.tot)/22));v.push(`🤝 两队结盟期望约 <b>${fmt(valid[0].m.tot+valid[1].m.tot)}</b> 分；若在同等队友条件下交锋，#${valid[0].n} 胜率约 <b>${(p*100).toFixed(0)}%</b>。`);}
-  }else v.push(`ℹ️ 部分队伍暂无 ${S()} 数据，对比主要参考 ${S()-1} 赛季。`);
+    v.push(`自动最强 <b style="color:${PALETTE[sa.i]}">#${sa.n}</b>（${fmt(sa.m.auto)}）；手动最强 <b style="color:${PALETTE[sd.i]}">#${sd.n}</b>（${fmt(sd.m.dc)}）。`);
+    if(nums.length===2&&valid.length===2){const p=1/(1+Math.exp(-(valid[0].m.tot-valid[1].m.tot)/22));v.push(`两队结盟期望约 <b>${fmt(valid[0].m.tot+valid[1].m.tot)}</b> 分；同等队友下交锋，#${valid[0].n} 胜率约 <b>${(p*100).toFixed(0)}%</b>。`);}
+  }else v.push(`部分队伍暂无 ${S()} 数据，主要参考 ${S()-1} 赛季 OPR。`);
   const hh=allMatchesAll().filter(m=>(m.teams||[]).filter(t=>nums.includes(t.teamNumber)).length>=2);
-  const h2h=hh.length?hh.map(m=>{const red=m.teams.filter(t=>t.alliance==="Red"),blue=m.teams.filter(t=>t.alliance==="Blue");const col=t=>{const i=nums.indexOf(t.teamNumber);return i>=0?`style="background:${PALETTE[i]};color:#fff;border-color:transparent"`:"";};
+  const h2h=hh.length?hh.map(m=>{const red=m.teams.filter(t=>t.alliance==="Red"),blue=m.teams.filter(t=>t.alliance==="Blue"),col=t=>{const i=nums.indexOf(t.teamNumber);return i>=0?`style="background:${PALETTE[i]};color:#fff;border-color:transparent"`:"";};
     const same=nums.filter(n=>red.some(t=>t.teamNumber===n)).length>=2||nums.filter(n=>blue.some(t=>t.teamNumber===n)).length>=2;
-    return `<div class="mcard" style="grid-template-columns:110px 1fr 100px 1fr;padding:7px 10px"><div><b>${m._code} ${matchLabel(m)}</b><div class="tsub">${same?"🤝 同盟":"⚔ 交锋"}</div></div><div class="ally red">${red.map(t=>`<button class="tchip red" ${col(t)} onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`).join("")}</div><div class="score nf" style="font-size:14px">${m.hasBeenPlayed?`<span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span>`:"VS"}</div><div class="ally blue">${blue.map(t=>`<button class="tchip blue" ${col(t)} onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`).join("")}</div></div>`;}).join(""):`<div class="tsub">这些队伍在追踪赛事中尚未同场</div>`;
-  return `${heads}<div class="cmp-grid"><div><div class="h3" style="margin-top:0">能力雷达</div>${radarSVG(nums)}</div><div><div class="h3" style="margin-top:0">逐项对比 <small>★ 该项最优</small></div>${bars}</div></div>${capCompare(nums)}<div class="h3">对比结论</div><div class="verdict">${v.map(x=>`<div>${x}</div>`).join("")}</div><div class="h3">历史同场 <small>${hh.length} 场</small></div><div style="display:grid;gap:6px">${h2h}</div>`;
+    return `<div class="mcard" style="grid-template-columns:110px 1fr 100px 1fr;padding:7px 10px"><div><b>${m._code} ${matchLabel(m)}</b><div class="tsub">${same?"同盟":"交锋"}</div></div><div class="ally red">${red.map(t=>`<button class="tchip red" ${col(t)} onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`).join("")}</div><div class="score nf" style="font-size:14px">${m.hasBeenPlayed?`<span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span>`:"VS"}</div><div class="ally blue">${blue.map(t=>`<button class="tchip blue" ${col(t)} onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`).join("")}</div></div>`;}).join(""):`<div class="tsub">这些队伍在追踪赛事中尚未同场</div>`;
+  return `${heads}<div class="cmp-grid"><div><div class="h3" style="margin-top:0">基础雷达</div>${radarSVG(nums)}</div><div><div class="h3" style="margin-top:0">逐项对比 <small>蓝字为该项最优</small></div>${bars}</div></div>${capCompare(nums)}<div class="h3">对比结论</div><div class="verdict">${v.map(x=>`<div>${x}</div>`).join("")}</div><div class="h3">历史同场 <small>${hh.length} 场</small></div><div style="display:grid;gap:6px">${h2h}</div>`;
 }
 
-/* ============ events add/remove ============ */
+/* Replay links & Events add/remove */
 function openReplay(code,teamNum){
-  const evObj=E(code).event||D?.extEvents?.[code]?.event||{};
-  const name=evObj.name||code;
-  const saved=(CFG?.eventReplays||{})[code]||[];
-  const apiLinks=[];
+  const evObj=E(code).event||D?.extEvents?.[code]?.event||{},name=evObj.name||code,saved=(CFG?.eventReplays||{})[code]||[],apiLinks=[];
   if(evObj.liveStreamURL)apiLinks.push({label:"官方直播源",url:evObj.liveStreamURL});
   for(const w of evObj.webcasts||[])if(typeof w==="string"&&/^https?:/.test(w))apiLinks.push({label:"官方 Webcast",url:w});
-  const qEv=encodeURIComponent(`FTC ${name}`);
-  const qBoth=encodeURIComponent(`FTC ${name} ${teamNum||""}`.trim());
-  $("rpTitle").textContent=`📺 ${code} · 比赛回放与直播`;
+  const qEv=encodeURIComponent(`FTC ${name}`),qBoth=encodeURIComponent(`FTC ${name} ${teamNum||""}`.trim());
+  $("rpTitle").textContent=`${code} · 比赛回放与直播`;
   $("rpBody").innerHTML=`
-    <div class="tsub" style="margin-bottom:10px"><b>${esc(name)}</b>${evObj.start?" · "+evObj.start.slice(0,10):""}${evObj.venue?" · "+esc(evObj.venue):""}${teamNum?` · 当前查看 <b>#${teamNum}</b>`:""}</div>
+    <div class="tsub" style="margin-bottom:10px"><b>${esc(name)}</b>${evObj.start?" · "+evObj.start.slice(0,10):""}${evObj.venue?" · "+esc(evObj.venue):""}${teamNum?` · 当前队伍 <b>#${teamNum}</b>`:""}</div>
     ${(saved.length||apiLinks.length)?`<div class="h3" style="margin-top:0">已绑定的回放 / 直播链接</div><div style="display:grid;gap:6px;margin-bottom:12px">
-      ${apiLinks.map(x=>`<a class="evrow" href="${esc(x.url)}" target="_blank" style="text-decoration:none"><div style="flex:1"><b>📡 ${esc(x.label)}</b><div class="tsub">${esc(x.url)}</div></div><span class="btn btn-primary btn-sm">打开 ↗</span></a>`).join("")}
-      ${saved.map(x=>`<div class="evrow"><a href="${esc(x.url)}" target="_blank" style="flex:1;min-width:0;text-decoration:none"><b>🎬 ${esc(x.label)}</b><div class="tsub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.url)}</div></a><a class="btn btn-primary btn-sm" href="${esc(x.url)}" target="_blank">观看 ↗</a><button class="btn btn-ghost btn-sm" onclick="delReplay('${code}','${esc(x.url)}',${teamNum||0})">删</button></div>`).join("")}
-    </div>`:`<div class="insight" style="margin-bottom:12px">FTCScout 暂未收录该中国赛站的回放地址。你可以直接用下方入口去斗鱼/B站看录像，或把斗鱼回放链接贴在最下面绑定，全队一键直达。</div>`}
+      ${apiLinks.map(x=>`<a class="evrow" href="${esc(x.url)}" target="_blank" style="text-decoration:none"><div style="flex:1"><b>${esc(x.label)}</b><div class="tsub">${esc(x.url)}</div></div><span class="btn btn-primary btn-sm">打开 ↗</span></a>`).join("")}
+      ${saved.map(x=>`<div class="evrow"><a href="${esc(x.url)}" target="_blank" style="flex:1;min-width:0;text-decoration:none"><b>${esc(x.label)}</b><div class="tsub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.url)}</div></a><a class="btn btn-primary btn-sm" href="${esc(x.url)}" target="_blank">观看 ↗</a><button class="btn btn-ghost btn-sm" onclick="delReplay('${code}','${esc(x.url)}',${teamNum||0})">删</button></div>`).join("")}
+    </div>`:`<div class="insight" style="margin-bottom:12px">FTCScout 暂未收录该赛站回放地址。可直接前往斗鱼/B站查找，或在下方绑定回放链接供全队共享。</div>`}
     <div class="h3">快捷跳转</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-      <a class="btn btn-primary btn-sm" href="https://www.douyu.com/8250935" target="_blank">🐟 斗鱼 FTC 官方频道 (8250935) ↗</a>
-      <a class="btn btn-ghost btn-sm" href="https://www.douyu.com/search/?kw=${qEv}" target="_blank">🐟 斗鱼搜该站回放 ↗</a>
-      <a class="btn btn-ghost btn-sm" href="https://search.bilibili.com/all?keyword=${qBoth}" target="_blank">📺 B站搜录像 ↗</a>
-      <a class="btn btn-ghost btn-sm" href="https://ftcscout.org/events/${S()}/${code}" target="_blank">📊 FTCScout 赛事页 ↗</a>
-      <a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/${code}" target="_blank">🏛 FIRST 官方赛事页 ↗</a>
+      <a class="btn btn-primary btn-sm" href="https://www.douyu.com/8250935" target="_blank">斗鱼 FTC 官方频道 (8250935) ↗</a>
+      <a class="btn btn-ghost btn-sm" href="https://www.douyu.com/search/?kw=${qEv}" target="_blank">斗鱼搜该站回放 ↗</a>
+      <a class="btn btn-ghost btn-sm" href="https://search.bilibili.com/all?keyword=${qBoth}" target="_blank">B站搜录像 ↗</a>
+      <a class="btn btn-ghost btn-sm" href="https://ftcscout.org/events/${S()}/${code}" target="_blank">FTCScout 赛事页 ↗</a>
+      <a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/${code}" target="_blank">FIRST 官方赛事页 ↗</a>
     </div>
-    <div class="h3">＋ 绑定该站回放链接（全队共享）</div>
-    <div style="display:grid;grid-template-columns:140px 1fr auto;gap:8px">
+    <div class="h3">绑定该站回放链接</div>
+    <div style="display:grid;grid-template-columns:130px 1fr auto;gap:8px">
       <input class="inp" id="rpLabel" value="斗鱼直播回放" placeholder="名称" style="padding:8px 10px" />
       <input class="inp" id="rpUrl" placeholder="粘贴斗鱼 / B站回放链接（https://...）" style="padding:8px 10px" />
       <button class="btn btn-primary" onclick="saveReplay('${code}',${teamNum||0})">保存</button>
@@ -953,46 +964,47 @@ function closeReplay(){$("replayModal").classList.remove("open");}
 async function saveReplay(code,teamNum){
   const label=$("rpLabel").value.trim()||"斗鱼直播回放",url=$("rpUrl").value.trim();
   if(!/^https?:\/\//.test(url)){toast("请输入以 http:// 或 https:// 开头的链接");return;}
-  try{const j=await postScout(`/api/events/replay?code=${code}`,{label,url});CFG=j.config;toast("✅ 已绑定回放链接");openReplay(code,teamNum);if(curTeam)renderDrawer();}catch(e){toast("⚠️ "+e.message);}
+  try{const j=await postScout(`/api/events/replay?code=${code}`,{label,url});CFG=j.config;toast("已绑定回放链接");openReplay(code,teamNum);if(curTeam)renderDrawer();}catch(e){toast(e.message);}
 }
 async function delReplay(code,url,teamNum){
-  try{const j=await postScout(`/api/events/replay?code=${code}&delete=1`,{url});CFG=j.config;toast("已删除链接");openReplay(code,teamNum);if(curTeam)renderDrawer();}catch(e){toast("⚠️ "+e.message);}
+  try{const j=await postScout(`/api/events/replay?code=${code}&delete=1`,{url});CFG=j.config;toast("已删除链接");openReplay(code,teamNum);if(curTeam)renderDrawer();}catch(e){toast(e.message);}
 }
+
 function openAddEvent(){$("evModal").classList.add("open");setTimeout(()=>$("evSearch").focus(),50);if(!$("evSearch").value){$("evSearch").value="China";searchEvents();}}
 function closeAddEvent(){$("evModal").classList.remove("open");}
 const searchEvents=debounce(async()=>{
-  const q=$("evSearch").value.trim();const el=$("evRes");if(q.length<2){el.innerHTML="";return;}
+  const q=$("evSearch").value.trim(),el=$("evRes");if(q.length<2){el.innerHTML="";return;}
   el.innerHTML=`<div class="sk"></div><div class="sk"></div>`;
-  try{const r=await fetch("/api/search/events?q="+encodeURIComponent(q));const j=await r.json();const res=j.results||[];
-    el.innerHTML=res.length?res.map(e=>{const added=(CFG.events||[]).includes(e.code);return `<div class="evrow ${added?'added':''}" ${added?"":`onclick="addEvent('${e.code}')"`}><div style="flex:1;min-width:0"><div style="font-weight:800">${esc(e.name)}</div><div class="tsub">${e.code} · ${(e.start||"").slice(0,10)} · ${esc(e.city||"")} ${esc(e.venue||"")} · ${esc(e.type||"")}</div></div>${added?'<span class="sbadge sb-done">已追踪</span>':'<span class="btn btn-primary btn-sm">＋ 追踪</span>'}</div>`;}).join(""):`<div class="empty">FTCScout 上没有找到匹配的 ${S()} 赛季赛事</div>`;
+  try{const r=await fetch("/api/search/events?q="+encodeURIComponent(q)),j=await r.json(),res=j.results||[];
+    el.innerHTML=res.length?res.map(e=>{const added=(CFG.events||[]).includes(e.code);return `<div class="evrow ${added?'added':''}" ${added?"":`onclick="addEvent('${e.code}')"`}><div style="flex:1;min-width:0"><div style="font-weight:700">${esc(e.name)}</div><div class="tsub">${e.code} · ${(e.start||"").slice(0,10)} · ${esc(e.city||"")} ${esc(e.venue||"")}</div></div>${added?'<span class="sbadge sb-done">已追踪</span>':'<span class="btn btn-primary btn-sm">+ 追踪</span>'}</div>`;}).join(""):`<div class="empty">没有找到匹配的 ${S()} 赛季赛事</div>`;
   }catch(e){el.innerHTML=`<div class="empty">搜索失败</div>`;}
 },300);
 $("evSearch").addEventListener("input",searchEvents);
 async function addEvent(code){
   toast(`正在添加 ${code}…`);
-  try{const r=await fetch("/api/events/add?code="+code,{method:"POST"});const j=await r.json();if(!r.ok)throw new Error(j.message);
-    toast("✅ "+j.message);closeAddEvent();closeTeam();CFG.events.includes(code)||CFG.events.push(code);
+  try{const r=await fetch("/api/events/add?code="+code,{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.message);
+    toast(j.message);closeAddEvent();closeTeam();CFG.events.includes(code)||CFG.events.push(code);
     ev=code;localStorage.setItem("ftc_ev",code);
     for(let i=0;i<40;i++){await new Promise(s=>setTimeout(s,1500));await loadData(true);if(E(code).event&&!serverState.refreshing)break;}
     renderAll();
-  }catch(e){toast("⚠️ "+e.message);}
+  }catch(e){toast(e.message);}
 }
 async function removeEvent(code){
-  if(!confirm(`不再追踪 ${evName(code)}？（可随时重新添加）`))return;
+  if(!confirm(`不再追踪 ${evName(code)}？`))return;
   await fetch("/api/events/remove?code="+code,{method:"POST"});if(ev===code)ev=null;toast(`已移除 ${code}`);await loadData(true);
 }
 
-/* ============ global search ============ */
+/* Search */
 let sgIdx=-1,sgItems=[],remoteRes=[],remoteQ="";
 function localSearch(q){q=q.trim().toLowerCase();if(!q)return[];
   return allNums().map(n=>{const i=info(n),hay=`${n} ${i.name||""} ${i.city||""} ${i.state||""} ${i.schoolName||""}`.toLowerCase();let s=0;if(String(n)===q)s=100;else if(String(n).startsWith(q))s=80;else if((i.name||"").toLowerCase().startsWith(q))s=60;else if(hay.includes(q))s=40;return{n,s};})
   .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||((power(b.n)??-1)-(power(a.n)??-1))).slice(0,7).map(x=>x.n);}
-const fetchRemote=debounce(async q=>{if(q.length<2)return;try{const r=await fetch("/api/search/teams?q="+encodeURIComponent(q));const j=await r.json();if($("gSearch").value.trim()===q){remoteRes=(j.results||[]).filter(t=>!allNums().includes(t.number)).slice(0,8);remoteQ=q;renderSuggest();}}catch(e){}},350);
+const fetchRemote=debounce(async q=>{if(q.length<2)return;try{const r=await fetch("/api/search/teams?q="+encodeURIComponent(q)),j=await r.json();if($("gSearch").value.trim()===q){remoteRes=(j.results||[]).filter(t=>!allNums().includes(t.number)).slice(0,8);remoteQ=q;renderSuggest();}}catch(e){}},350);
 function renderSuggest(){
   const q=$("gSearch").value.trim(),el=$("suggest");if(!q){el.classList.remove("open");return;}
-  const loc=localSearch(q);const rem=remoteQ===q?remoteRes:[];sgItems=[...loc,...rem.map(t=>t.number)];
-  let h="";if(loc.length)h+=`<div class="sg-head">追踪赛事中的队伍</div>`+loc.map((n,i)=>`<div class="sg-item ${i===sgIdx?'active':''}" onmousedown="pickSuggest(${n})">${avatar(n,30)}<div style="flex:1;min-width:0"><b style="color:var(--primary)">#${n}</b> <b>${esc(tname(n))}</b><div class="tsub">${esc(info(n).city||"")} · ${tier(n).l} · OPR ${fmt(opr(n))}</div></div>${evPills(n)}</div>`).join("");
-  if(rem.length)h+=`<div class="sg-head">🌐 FTCScout 全球队伍</div>`+rem.map((t,j)=>`<div class="sg-item ${loc.length+j===sgIdx?'active':''}" onmousedown="pickSuggest(${t.number})">${avatar(t.number,30)}<div style="flex:1;min-width:0"><b style="color:var(--primary)">#${t.number}</b> <b>${esc(t.name)}</b><div class="tsub">${esc([t.city,t.state,t.country].filter(Boolean).join(", "))}${t.rookieYear?" · 首秀 "+t.rookieYear:""}</div></div></div>`).join("");
+  const loc=localSearch(q),rem=remoteQ===q?remoteRes:[];sgItems=[...loc,...rem.map(t=>t.number)];
+  let h="";if(loc.length)h+=`<div class="sg-head">追踪赛事中的队伍</div>`+loc.map((n,i)=>`<div class="sg-item ${i===sgIdx?'active':''}" onmousedown="pickSuggest(${n})">${teamBadge(n)}<div style="flex:1;min-width:0"><b>${esc(tname(n))}</b><div class="tsub">${esc(info(n).city||"")} · ${tier(n).l} · OPR ${fmt(opr(n))}</div></div>${evPills(n)}</div>`).join("");
+  if(rem.length)h+=`<div class="sg-head">FTCScout 全球队伍</div>`+rem.map((t,j)=>`<div class="sg-item ${loc.length+j===sgIdx?'active':''}" onmousedown="pickSuggest(${t.number})"><span class="tbadge nf">#${t.number}</span><div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div class="tsub">${esc([t.city,t.state,t.country].filter(Boolean).join(", "))}${t.rookieYear?" · "+t.rookieYear:""}</div></div></div>`).join("");
   if(!h)h=`<div class="sg-item" style="cursor:default;color:var(--muted)">${remoteQ===q?"没有找到匹配的队伍":"正在搜索 FTCScout…"}</div>`;
   el.innerHTML=h;el.classList.add("open");
 }
@@ -1012,12 +1024,11 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"&&!typing&&curTeam&&navStack.length)navBack();
 });
 
-/* ============ misc ============ */
-function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch("/api/config/myteam?team="+n,{method:"POST"});toast(`⭐ 已将 #${n} 设为我的队伍`);renderAll();if(curTeam)renderDrawer();}
-async function refreshTeam(){if(!curTeam)return;toast("正在从 FTCScout 刷新 #"+curTeam+"…");
-  try{const r=await fetch(`/api/team/${curTeam}?live=1`);const j=await r.json();if(!j.team)throw 0;if(D.teams[String(curTeam)])D.teams[String(curTeam)]=j.team;else remoteTeams[String(curTeam)]=j.team;cache={};renderDrawer();renderContent();toast("✅ 已更新 #"+curTeam);}catch(e){toast("⚠️ 刷新失败");}}
-function toggleTheme(){const d=document.body.classList.toggle("dark");localStorage.setItem("ftc_theme",d?"dark":"light");$("themeBtn").textContent=d?"☀️":"🌙";}
-if(localStorage.getItem("ftc_theme")==="dark"||(!localStorage.getItem("ftc_theme")&&matchMedia("(prefers-color-scheme: dark)").matches)){document.body.classList.add("dark");$("themeBtn").textContent="☀️";}
+function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch("/api/config/myteam?team="+n,{method:"POST"});toast(`已将 #${n} 设为己方队伍`);renderAll();if(curTeam)renderDrawer();}
+async function refreshTeam(){if(!curTeam)return;toast("正在刷新 #"+curTeam+"…");
+  try{const r=await fetch(`/api/team/${curTeam}?live=1`),j=await r.json();if(!j.team)throw 0;if(D.teams[String(curTeam)])D.teams[String(curTeam)]=j.team;else remoteTeams[String(curTeam)]=j.team;cache={};renderDrawer();renderContent();toast("已更新 #"+curTeam);}catch(e){toast("刷新失败");}}
+function toggleTheme(){const d=document.body.classList.toggle("dark");localStorage.setItem("ftc_theme",d?"dark":"light");$("themeBtn").textContent=d?"浅色":"深色";}
+if(localStorage.getItem("ftc_theme")==="dark"||(!localStorage.getItem("ftc_theme")&&matchMedia("(prefers-color-scheme: dark)").matches)){document.body.classList.add("dark");$("themeBtn").textContent="浅色";}else{$("themeBtn").textContent="深色";}
 loadData(true);
 setInterval(()=>loadData(false),20000);
 setInterval(updateSyncPill,15000);
