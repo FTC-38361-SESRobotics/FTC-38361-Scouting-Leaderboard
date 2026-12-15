@@ -382,6 +382,14 @@ const S=()=>CFG?.season||2026;
 function team(n){return D?.teams?.[String(n)]||remoteTeams[String(n)]||{};}
 function info(n){return team(n).info||{};}
 function tname(n){return info(n).name||("Team "+n);}
+const GENERIC_ORG=/^(family\/community|home school|unknown|family|community|none|n\/a|-)$/i;
+function orgOf(n){
+  const i=info(n);
+  const s=(i.schoolName||"").trim();
+  if(s&&!GENERIC_ORG.test(s)&&s.toLowerCase()!==(i.name||"").trim().toLowerCase())return s;
+  for(const sp of (i.sponsors||[])){const v=(sp||"").trim();if(v&&!GENERIC_ORG.test(v))return v;}
+  return "";
+}
 function qs(n){return team(n).qs||null;}
 function qsP(n){return team(n).qsPrev||null;}
 function opr(n){return qs(n)?.tot?.value??null;}
@@ -565,7 +573,7 @@ function filteredNums(){
   else if(filt==="CMP")nums=nums.filter(n=>compare.includes(n));
   else if(/^T\d$/.test(filt))nums=nums.filter(n=>tier(n).k===filt);
   const q=tq.trim().toLowerCase();
-  if(q)nums=nums.filter(n=>`${n} ${info(n).name||""} ${info(n).city||""} ${info(n).schoolName||""}`.toLowerCase().includes(q));
+  if(q)nums=nums.filter(n=>`${n} ${info(n).name||""} ${info(n).city||""} ${info(n).schoolName||""} ${(info(n).sponsors||[]).join(" ")}`.toLowerCase().includes(q));
   return nums;
 }
 function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
@@ -585,7 +593,7 @@ function renderTable(el){
     ${rows.map((r,i)=>{const pos=live&&r.rank<999?r.rank:i+1,g=pos<=3?"g"+pos:"",t=tier(r.n),inf=info(r.n),tot=(r.auto||0)+(r.dc||0);
     return `<tr class="${r.n===myTeam?'mine':''}" onclick="openTeam(${r.n})">
       <td class="c"><span class="rank ${g}">${live&&r.rank===999?"—":pos}</span></td>
-      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}</div><div class="tsub">${esc([inf.city,inf.state].filter(Boolean).join(", "))}${inf.rookieYear?" · "+inf.rookieYear:""}</div></div></div></td>
+      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px" title="${esc(orgOf(r.n))}">${esc([orgOf(r.n),inf.city,inf.rookieYear].filter(Boolean).join(" · "))}</div></div></div></td>
       <td class="hide-sm"><span class="tier ${t.c}">${t.l}</span></td>
       ${live?`<td class="c nf">${r.wins!=null?`<b style="color:var(--green)">${r.wins}</b>-<b style="color:var(--red)">${r.losses}</b>-${r.ties}`:"—"}</td><td class="r nf hide-sm">${fmt(r.rp,2)}</td><td class="r nf"><b>${fmt(r.evOpr)}</b></td>`:""}
       <td><div class="mbar"><div class="track"><div class="fill" style="width:${r.opr!=null?Math.max(3,r.opr/mx*100):0}%"></div></div><span class="v nf">${fmt(r.opr)}</span></div>${r.grank?`<div class="tsub">全球 #${r.grank}</div>`:""}</td>
@@ -623,7 +631,7 @@ function matchCard(m){
 function renderAwards(el){
   const aw=E(ev).awards||[];if(!aw.length){el.innerHTML=`<div class="empty">奖项将在赛事结束后公布</div>`;return;}
   const order=Object.keys(AWARD),sorted=[...aw].sort((a,b)=>(order.indexOf(a.type)-order.indexOf(b.type))||(a.placement-b.placement));
-  el.innerHTML=`<div class="agrid">${sorted.map(a=>`<div class="acard" onclick="openTeam(${a.teamNumber})" style="${a.teamNumber===myTeam?'border-color:var(--gold)':''}"><div style="min-width:0"><div class="at">${AWARD[a.type]||a.type} · 第 ${a.placement} 名</div><div style="font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(a.teamNumber))}</div><div class="tsub">${esc(info(a.teamNumber).city||"")}</div></div>${teamBadge(a.teamNumber)}</div>`).join("")}</div>`;
+  el.innerHTML=`<div class="agrid">${sorted.map(a=>`<div class="acard" onclick="openTeam(${a.teamNumber})" style="${a.teamNumber===myTeam?'border-color:var(--gold)':''}"><div style="min-width:0"><div class="at">${AWARD[a.type]||a.type} · 第 ${a.placement} 名</div><div style="font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(a.teamNumber))}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([orgOf(a.teamNumber),info(a.teamNumber).city].filter(Boolean).join(" · "))}</div></div>${teamBadge(a.teamNumber)}</div>`).join("")}</div>`;
 }
 
 function renderScatter(el){
@@ -652,7 +660,7 @@ function renderScatter(el){
 }
 
 function showTip(e,n){const t=$("tip"),q=qs(n)||{};
-  t.innerHTML=`<div style="margin-bottom:3px"><b>#${n}</b> ${esc(tname(n))}<div class="tsub">${esc(info(n).city||"")}</div></div><div class="nf">${S()} OPR <b>${fmt(q.tot?.value)}</b> · A ${fmt(q.auto?.value)} · T ${fmt(q.dc?.value)}</div><div class="tsub">${S()-1} OPR ${fmt(oprP(n))} · ${tier(n).l}</div>`;
+  t.innerHTML=`<div style="margin-bottom:3px"><b>#${n}</b> ${esc(tname(n))}<div class="tsub">${esc([orgOf(n),info(n).city].filter(Boolean).join(" · "))}</div></div><div class="nf">${S()} OPR <b>${fmt(q.tot?.value)}</b> · A ${fmt(q.auto?.value)} · T ${fmt(q.dc?.value)}</div><div class="tsub">${S()-1} OPR ${fmt(oprP(n))} · ${tier(n).l}</div>`;
   t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";t.style.top=Math.min(e.clientY+14,innerHeight-110)+"px";}
 function hideTip(){$("tip").style.display="none";}
 
@@ -679,7 +687,7 @@ function renderDrawer(){
   $("dNum").textContent="#"+n;
   $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}`;
   $("dName").textContent=inf.name||("Team "+n);
-  $("dLoc").textContent=[inf.city,inf.state,inf.country].filter(Boolean).join(" · ")+(inf.schoolName?" · "+inf.schoolName:"");
+  $("dLoc").textContent=[orgOf(n),inf.city,inf.state,inf.country].filter(Boolean).join(" · ");
   $("dStarBtn").textContent=n===myTeam?"已设己队":"设为己队";$("dStarBtn").classList.toggle("on",n===myTeam);
   $("dCmpBtn").textContent=compare.includes(n)?"已在对比":"加入对比";$("dCmpBtn").classList.toggle("on",compare.includes(n));
   $("crumbs").innerHTML=navStack.length?`<span onclick="navBack()">← 返回 #${navStack[navStack.length-1]}</span>${navStack.length>1?` · ${navStack.slice(-4).map(x=>"#"+x).join(" → ")} → #${n}`:""}`:"";
@@ -876,7 +884,7 @@ function renderIntel(el){
   if(!rows.length){el.innerHTML=`<div class="empty">没有符合条件的队伍</div>`;return;}
   const ar=c=>sortCol===c?(sortAsc?" ▲":" ▼"):"";
   el.innerHTML=`<div class="tw"><table><thead><tr><th onclick="sortBy('n')">队伍${ar('n')}</th><th class="r" onclick="sortBy('default')">${S()} OPR</th>${dims.map(d=>`<th class="c" title="${esc(d.desc)}" onclick="sortBy('dim_${d.key}')">${d.label}${ar('dim_'+d.key)}</th>`).join("")}<th class="c hide-sm">样本</th><th class="hide-sm">强弱摘要</th></tr></thead><tbody>
-  ${rows.map(({n,a})=>{const sm=a.summary||{},sc=scoutOf(n).length;return `<tr class="${n===myTeam?'mine':''}" onclick="openTeamTab(${n},'intel')"><td><div class="tcell" style="min-width:180px">${teamBadge(n)}<div style="min-width:0"><span class="tname">${esc(tname(n).slice(0,16))}</span>${n===myTeam?'<span class="my-tag">己队</span>':""}<div class="tsub">${tier(n).l}${sc?` · ${sc} 条笔记`:""}</div></div></div></td>
+  ${rows.map(({n,a})=>{const sm=a.summary||{},sc=scoutOf(n).length;return `<tr class="${n===myTeam?'mine':''}" onclick="openTeamTab(${n},'intel')"><td><div class="tcell" style="min-width:190px">${teamBadge(n)}<div style="min-width:0"><span class="tname">${esc(tname(n).slice(0,16))}</span>${n===myTeam?'<span class="my-tag">己队</span>':""}<div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px" title="${esc(orgOf(n))}">${esc([orgOf(n)||tier(n).l,sc?sc+" 条笔记":""].filter(Boolean).join(" · "))}</div></div></div></td>
     <td class="r nf"><b>${fmt(power(n))}</b></td>${dims.map(d=>{const p=a.dims?.[d.key];return `<td class="c"><span class="nf" style="display:inline-block;min-width:36px;padding:3px 6px;border-radius:6px;font-weight:700;${heat(p)}" title="${esc(dimEvidence(d.key,a.raw||{})||'暂无数据')}">${p??"—"}</span></td>`;}).join("")}
     <td class="c hide-sm tsub">${a.n} 场<br/>${a.confidence}</td><td class="hide-sm" style="max-width:250px"><div class="tsub">${sm.strengths?.length?`<span style="color:var(--green)">强：${sm.strengths.join("、")}</span> `:""}${sm.weaknesses?.length?`<span style="color:var(--red)">弱：${sm.weaknesses.join("、")}</span>`:""}${!sm.strengths?.length&&!sm.weaknesses?.length?(a.n?"均衡":"暂无本季数据"):""}</div></td></tr>`;}).join("")}
   </tbody></table></div><div class="tsub" style="padding:10px 14px">数据来源：FTCScout 全季赛事统计 + ${Object.keys(D.extEvents||{}).length+codes().length} 站逐场计分 + 评审奖项 + 人工侦察笔记。悬停数字可看原始依据。</div>`;
@@ -998,13 +1006,13 @@ async function removeEvent(code){
 /* Search */
 let sgIdx=-1,sgItems=[],remoteRes=[],remoteQ="";
 function localSearch(q){q=q.trim().toLowerCase();if(!q)return[];
-  return allNums().map(n=>{const i=info(n),hay=`${n} ${i.name||""} ${i.city||""} ${i.state||""} ${i.schoolName||""}`.toLowerCase();let s=0;if(String(n)===q)s=100;else if(String(n).startsWith(q))s=80;else if((i.name||"").toLowerCase().startsWith(q))s=60;else if(hay.includes(q))s=40;return{n,s};})
+  return allNums().map(n=>{const i=info(n),hay=`${n} ${i.name||""} ${i.city||""} ${i.state||""} ${i.schoolName||""} ${(i.sponsors||[]).join(" ")}`.toLowerCase();let s=0;if(String(n)===q)s=100;else if(String(n).startsWith(q))s=80;else if((i.name||"").toLowerCase().startsWith(q))s=60;else if(hay.includes(q))s=40;return{n,s};})
   .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||((power(b.n)??-1)-(power(a.n)??-1))).slice(0,7).map(x=>x.n);}
 const fetchRemote=debounce(async q=>{if(q.length<2)return;try{const r=await fetch("/api/search/teams?q="+encodeURIComponent(q)),j=await r.json();if($("gSearch").value.trim()===q){remoteRes=(j.results||[]).filter(t=>!allNums().includes(t.number)).slice(0,8);remoteQ=q;renderSuggest();}}catch(e){}},350);
 function renderSuggest(){
   const q=$("gSearch").value.trim(),el=$("suggest");if(!q){el.classList.remove("open");return;}
   const loc=localSearch(q),rem=remoteQ===q?remoteRes:[];sgItems=[...loc,...rem.map(t=>t.number)];
-  let h="";if(loc.length)h+=`<div class="sg-head">追踪赛事中的队伍</div>`+loc.map((n,i)=>`<div class="sg-item ${i===sgIdx?'active':''}" onmousedown="pickSuggest(${n})">${teamBadge(n)}<div style="flex:1;min-width:0"><b>${esc(tname(n))}</b><div class="tsub">${esc(info(n).city||"")} · ${tier(n).l} · OPR ${fmt(opr(n))}</div></div>${evPills(n)}</div>`).join("");
+  let h="";if(loc.length)h+=`<div class="sg-head">追踪赛事中的队伍</div>`+loc.map((n,i)=>`<div class="sg-item ${i===sgIdx?'active':''}" onmousedown="pickSuggest(${n})">${teamBadge(n)}<div style="flex:1;min-width:0"><b>${esc(tname(n))}</b><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([orgOf(n),info(n).city,tier(n).l,"OPR "+fmt(opr(n))].filter(Boolean).join(" · "))}</div></div>${evPills(n)}</div>`).join("");
   if(rem.length)h+=`<div class="sg-head">FTCScout 全球队伍</div>`+rem.map((t,j)=>`<div class="sg-item ${loc.length+j===sgIdx?'active':''}" onmousedown="pickSuggest(${t.number})"><span class="tbadge nf">#${t.number}</span><div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div class="tsub">${esc([t.city,t.state,t.country].filter(Boolean).join(", "))}${t.rookieYear?" · "+t.rookieYear:""}</div></div></div>`).join("");
   if(!h)h=`<div class="sg-item" style="cursor:default;color:var(--muted)">${remoteQ===q?"没有找到匹配的队伍":"正在搜索 FTCScout…"}</div>`;
   el.innerHTML=h;el.classList.add("open");

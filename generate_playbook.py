@@ -131,6 +131,21 @@ def _name(bundle, n):
     return (((bundle.get("teams") or {}).get(str(n)) or {}).get("info") or {}).get("name") or f"Team {n}"
 
 
+_GENERIC_ORG = {"family/community", "home school", "unknown", "family", "community", "none", "n/a", "-"}
+
+
+def _org(bundle, n):
+    inf = ((bundle.get("teams") or {}).get(str(n)) or {}).get("info") or {}
+    s = (inf.get("schoolName") or "").strip()
+    if s and s.lower() not in _GENERIC_ORG and s.lower() != (inf.get("name") or "").strip().lower():
+        return s
+    for sp in inf.get("sponsors") or []:
+        v = (sp or "").strip()
+        if v and v.lower() not in _GENERIC_ORG:
+            return v
+    return ""
+
+
 def _an(bundle, n):
     return (bundle.get("analysis") or {}).get(str(n)) or {}
 
@@ -330,7 +345,9 @@ def build(bundle, cfg, scouting, event_code, team_num, out_path):
             hp = hcell.paragraphs[0]
             hp.paragraph_format.space_after = Pt(0)
             _font(hp.add_run(f"{mlbl} {tm_str}  |  {pos}  |  "), 8.6, True, RED if side == "Red" else BLUE)
-            _font(hp.add_run(f"搭档 #{partner} ({_name(bundle, partner)[:16]})  vs  {' + '.join('#'+str(o) for o in opps)}  "), 8.4, True, NAVY)
+            pt_org = _org(bundle, partner)
+            pt_lbl = f"#{partner} {_name(bundle, partner)[:14]}" + (f" / {pt_org[:16]}" if pt_org else "")
+            _font(hp.add_run(f"搭档 {pt_lbl}  vs  {' + '.join('#'+str(o) for o in opps)}  "), 8.3, True, NAVY)
             _font(hp.add_run(f"  [{role} · 目标：{rp_goal}]"), 8.2, True, rcol)
 
             bcell = ct.cell(1, 0)
@@ -371,9 +388,11 @@ def build(bundle, cfg, scouting, event_code, team_num, out_path):
             park_s = f"{raw['endParkRate']*100:.0f}%" if raw.get("endParkRate") is not None else "—"
             pen_s = _fmt(raw.get("penaltyOpr"))
             tips_s = "；".join(sm.get("tips") or [])[:48] or ("暂无本季数据，现场观察" if not a.get("n") else "发挥均衡，注意避让")
-            top_rows.append([str(idx_n + 1), f"#{n}", _name(bundle, n)[:18], _fmt(p), _fmt(raw.get("autoOpr")), park_s, pen_s, tips_s])
-        _table(doc, ["序", "队号", "队名", "OPR", "Auto", "终局停车", "场均罚分", "同盟 / 对抗要点"],
-               [0.8, 1.4, 3.0, 1.3, 1.2, 1.5, 1.4, 8.0], top_rows, aligns="cclrrrcl")
+            org = _org(bundle, n)
+            nm_cell = _name(bundle, n)[:16] + (f"\n{org[:20]}" if org else "")
+            top_rows.append([str(idx_n + 1), f"#{n}", nm_cell, _fmt(p), _fmt(raw.get("autoOpr")), park_s, pen_s, tips_s])
+        _table(doc, ["序", "队号", "队名 / 学校机构", "OPR", "Auto", "终局停车", "场均罚分", "同盟 / 对抗要点"],
+               [0.8, 1.3, 3.6, 1.2, 1.1, 1.4, 1.3, 7.9], top_rows, aligns="cclrrrcl")
 
         _heading(doc, "二、现场 6 场空白作战速记表（纸质赛程到手直接填）")
         blank = [[f"第 {i} 场", "", "", "", "", "", ""] for i in range(1, 7)]

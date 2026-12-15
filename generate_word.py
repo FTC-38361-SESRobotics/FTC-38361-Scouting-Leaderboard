@@ -164,6 +164,25 @@ def short(name):
     return (name or "").replace("China ", "").replace(" Qualifier", "")
 
 
+_GENERIC_ORG = {"family/community", "home school", "unknown", "family", "community", "none", "n/a", "-"}
+
+
+def org_of(info):
+    s = (info.get("schoolName") or "").strip()
+    if s and s.lower() not in _GENERIC_ORG and s.lower() != (info.get("name") or "").strip().lower():
+        return s
+    for sp in info.get("sponsors") or []:
+        v = (sp or "").strip()
+        if v and v.lower() not in _GENERIC_ORG:
+            return v
+    return ""
+
+
+def loc_org(info):
+    parts = [org_of(info), (info.get("city") or "").strip()]
+    return "\n".join(p[:22] for p in parts if p) or "—"
+
+
 # ---------------------------------------------------------------- report
 def build(bundle, cfg, out_path):
     season = cfg["season"]
@@ -232,12 +251,12 @@ def build(bundle, cfg, out_path):
             ranked.append((s.get("rank") or 999, -(power(bundle, n) or -1), n, info, s))
         ranked.sort()
         if has_stats:
-            rows = [[str(r if r < 999 else "—"), str(n), info.get("name", ""), info.get("city", ""),
+            rows = [[str(r if r < 999 else "—"), str(n), info.get("name", ""), loc_org(info),
                      f"{s.get('wins', 0)}-{s.get('losses', 0)}-{s.get('ties', 0)}" if s else "—", fmt(s.get("rp"), 2),
                      fmt((s.get("opr") or {}).get("totalPointsNp")), fmt(qv(bundle, n)), fmt(qv(bundle, n, prev=True)),
                      "、".join(awards.get(n, [])) or "—"] for r, _, n, info, s in ranked]
-            table(doc, ["排名", "队号", "队名", "城市", "战绩", "RP", "本站OPR", f"{season} OPR", f"{season - 1} OPR", "奖项"],
-                  [1.0, 1.2, 3.2, 1.8, 1.3, 1.1, 1.4, 1.4, 1.4, 3.4], rows, "cclllcrrrl",
+            table(doc, ["排名", "队号", "队名", "学校机构 / 城市", "战绩", "RP", "本站OPR", f"{season} OPR", f"{season - 1} OPR", "奖项"],
+                  [0.9, 1.1, 2.7, 2.9, 1.2, 1.0, 1.3, 1.3, 1.3, 4.5], rows, "cclllcrrrl",
                   highlight=lambda i: ranked[i][2] == my,
                   colors=lambda i, ci: GREEN if ci == 9 and rows[i][9] != "—" else NAVY if ci in (0, 1) else None)
         else:
@@ -245,11 +264,11 @@ def build(bundle, cfg, out_path):
             for i, (_, _, n, info, s) in enumerate(ranked):
                 tl, _ = tier(bundle, n)
                 prior = [e["eventCode"] for e in (team(bundle, n).get("seasonEvents") or []) if e.get("eventCode") != c]
-                rows.append([str(i + 1), str(n), info.get("name", ""), info.get("city", ""), str(info.get("rookieYear", "")), tl,
+                rows.append([str(i + 1), str(n), info.get("name", ""), loc_org(info), str(info.get("rookieYear", "")), tl,
                              fmt(qv(bundle, n)), f"{fmt(qv(bundle, n, 'auto'))}/{fmt(qv(bundle, n, 'dc'))}",
                              fmt(qv(bundle, n, prev=True)), "、".join(prior) or "首秀"])
-            table(doc, ["实力序", "队号", "队名", "城市", "首秀", "梯队", f"{season} OPR", "Auto/Teleop", f"{season - 1} OPR", "本季其他站"],
-                  [1.1, 1.2, 3.1, 1.8, 1.0, 2.1, 1.5, 2.0, 1.5, 2.9], rows, "cclllcrrrl",
+            table(doc, ["实力序", "队号", "队名", "学校机构 / 城市", "首秀", "梯队", f"{season} OPR", "Auto/Teleop", f"{season - 1} OPR", "本季其他站"],
+                  [1.0, 1.1, 2.6, 3.0, 0.9, 2.0, 1.4, 1.9, 1.4, 2.9], rows, "cclllcrrrl",
                   highlight=lambda i: ranked[i][2] == my,
                   colors=lambda i, ci: tier(bundle, ranked[i][2])[1] if ci == 5 else NAVY if ci in (0, 1) else None)
 
