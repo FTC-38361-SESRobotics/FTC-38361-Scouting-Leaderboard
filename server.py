@@ -1,0 +1,634 @@
+"""FTC live leaderboard server.
+
+Nothing about events or teams is hard-coded: the tracked events live in
+config.json and every piece of data is pulled from the FTCScout REST API
+(https://api.ftcscout.org/rest/v1). The server keeps a local cache so the page
+loads instantly, polls FTCScout in the background (fast while an event is
+live), and proxies FTCScout search so the UI can add any event / open any team.
+"""
+import argparse
+import datetime as dt
+import gzip
+import json
+import os
+import tempfile
+import threading
+import time
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import requests
+
+import analysis
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(BASE_DIR, "data", "ftc_data.json")
+SCOUT_PATH = os.path.join(BASE_DIR, "data", "scouting.json")
+CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+PUBLIC_DIR = os.path.join(BASE_DIR, "public")
+API = "https://api.ftcscout.org/rest/v1"
+
+DEFAULT_CONFIG = {"season": 2026, "events": ["CNCHQ2", "CNSHQ4"], "myTeam": 38361}
+
+# polling intervals (seconds)
+LIVE_EVENT_EVERY = 60
+IDLE_EVENT_EVERY = 15 * 60
+LIVE_TEAM_EVERY = 10 * 60
+IDLE_TEAM_EVERY = 60 * 60
+INFO_EVERY = 24 * 3600
+
+state_lock = threading.RLock()
+refresh_lock = threading.Lock()
+http_local = threading.local()
+search_cache = {}
+
+state = {
+    "config": None,
+    "bundle": None,
+    "refreshing": False,
+    "refreshNote": "",
+    "lastError": None,
+    "lastEventFetch": {},   # code -> ts
+    "lastTeamFetch": 0,
+    "scouting": {},
+}
+
+
+# ----------------------------------------------------------------- helpers
+def now_iso():
+    return dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def session():
+    s = getattr(http_local, "s", None)
+    if s is None:
+        s = requests.Session()
+        s.headers["User-Agent"] = "FTC-Leaderboard/2.0 (+local)"
+        http_local.s = s
+    return s
+
+
+rate_lock = threading.Lock()
+rate_state = {"next": 0.0}
+MIN_INTERVAL = 0.15          # <= ~6-7 requests / second to FTCScout
+api_sem = threading.Semaphore(4)
+
+
+def _throttle():
+    with rate_lock:
+        t = time.time()
+        wait = rate_state["next"] - t
+        rate_state["next"] = max(t, rate_state["next"]) + MIN_INTERVAL
+    if wait > 0:
+        time.sleep(wait)
+
+
+def get_json(path, timeout=15, retries=4):
+    last = None
+    for i in range(retries + 1):
+        try:
+            with api_sem:
+                _throttle()
+                r = session().get(API + path, timeout=timeout)
+            if r.status_code == 404:
+                return None
+            if r.status_code == 429:  # rate limited: back off globally
+                delay = float(r.headers.get("Retry-After") or 2 * (i + 1))
+                with rate_lock:
+                    rate_state["next"] = max(rate_state["next"], time.time() + delay)
+                last = Exception("429 Too Many Requests")
+                continue
+            r.raise_for_status()
+            return r.json()
+        except Exception as exc:  # network hiccup -> retry
+            last = exc
+            time.sleep(0.6 * (i + 1))
+    raise last
+
+
+def load_json(path, default):
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return default
+
+
+def save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def migrate_bundle(b):
+    """Upgrade cache written by the first version (quickStats2026 keys etc.)."""
+    b.setdefault("events", {})
+    b.setdefault("teams", {})
+    for t in b["teams"].values():
+        if "qs" not in t and "quickStats2026" in t:
+            t["qs"] = t.pop("quickStats2026")
+            t["qsPrev"] = t.pop("quickStats2025", None)
+            t["seasonEvents"] = t.pop("events2026", [])
+        t.setdefault("_fetched", {})
+    return b
+
+
+def event_status(wrap):
+    ev = wrap.get("event") or {}
+    matches = wrap.get("matches") or []
+    played = sum(1 for m in matches if m.get("hasBeenPlayed"))
+    today = dt.date.today()
+    try:
+        start = dt.date.fromisoformat(ev.get("start", "")[:10])
+        end = dt.date.fromisoformat((ev.get("end") or ev.get("start", ""))[:10])
+    except ValueError:
+        start = end = None
+    if ev.get("finished") or (wrap.get("awards") and matches and played == len(matches)):
+        status = "finished"
+    elif end and end < today:
+        status = "finished"
+    elif played > 0 or ev.get("started") or (start and start <= today <= end):
+        status = "live"
+    else:
+        status = "upcoming"
+    return {
+        "status": status,
+        "played": played,
+        "total": len(matches),
+        "daysUntil": (start - today).days if start else None,
+    }
+
+
+# ----------------------------------------------------------------- fetchers
+def fetch_event(code, season):
+    ev = get_json(f"/events/{season}/{code}")
+    if ev is None:
+        raise ValueError(f"FTCScout 上找不到赛事 {season}/{code}")
+    with ThreadPoolExecutor(3) as ex:
+        f_t = ex.submit(get_json, f"/events/{season}/{code}/teams")
+        f_m = ex.submit(get_json, f"/events/{season}/{code}/matches")
+        f_a = ex.submit(get_json, f"/events/{season}/{code}/awards")
+        wrap = {"event": ev, "teams": f_t.result() or [], "matches": f_m.result() or [], "awards": f_a.result() or []}
+    wrap["fetchedAt"] = now_iso()
+    wrap["meta"] = event_status(wrap)
+    return wrap
+
+
+def fetch_team(num, season, existing=None, force_info=False):
+    existing = existing or {}
+    fetched = dict(existing.get("_fetched") or {})
+    out = dict(existing)
+    nowt = time.time()
+    if force_info or not existing.get("info") or nowt - fetched.get("info", 0) > INFO_EVERY:
+        out["info"] = get_json(f"/teams/{num}") or existing.get("info") or {}
+        fetched["info"] = nowt
+    if "qsPrev" not in existing or existing.get("qsPrev") is None and nowt - fetched.get("qsPrev", 0) > INFO_EVERY:
+        out["qsPrev"] = get_json(f"/teams/{num}/quick-stats?season={season - 1}")
+        fetched["qsPrev"] = nowt
+    out["qs"] = get_json(f"/teams/{num}/quick-stats?season={season}")
+    out["seasonEvents"] = get_json(f"/teams/{num}/events/{season}") or []
+    out["seasonAwards"] = get_json(f"/teams/{num}/awards?season={season}") or []
+    fetched["qs"] = nowt
+    out["_fetched"] = fetched
+    return out
+
+
+# ----------------------------------------------------------------- refresh
+def fetch_ext_events(bundle, season):
+    """Match data of every *other* event the tracked teams played this season
+    (feeds the capability analysis and the relation tree)."""
+    tracked = set(bundle["events"].keys())
+    codes = set()
+    for c in tracked:
+        for t in bundle["events"][c].get("teams", []):
+            for e in (bundle["teams"].get(str(t["teamNumber"])) or {}).get("seasonEvents") or []:
+                if e.get("stats"):
+                    codes.add(e["eventCode"])
+    codes -= tracked
+    ext = bundle.setdefault("extEvents", {})
+    todo = []
+    for c in codes:
+        w = ext.get(c)
+        if w and (w.get("final") or time.time() - w.get("_ts", 0) < 1800):
+            continue
+        todo.append(c)
+
+    def one(c):
+        ev = get_json(f"/events/{season}/{c}") or {}
+        ms = get_json(f"/events/{season}/{c}/matches") or []
+        played = sum(1 for m in ms if m.get("hasBeenPlayed"))
+        try:
+            ended = dt.date.fromisoformat((ev.get("end") or ev.get("start") or "9999-12-31")[:10]) < dt.date.today()
+        except ValueError:
+            ended = False
+        return c, {"event": {k: ev.get(k) for k in ("code", "name", "start", "end", "city", "venue", "type", "liveStreamURL", "webcasts")},
+                   "matches": [analysis.strip_match(m) for m in ms],
+                   "final": bool(ms) and played == len(ms) and ended, "_ts": time.time()}
+
+    errors = []
+    with ThreadPoolExecutor(3) as ex:
+        for f in [ex.submit(one, c) for c in todo]:
+            try:
+                c, w = f.result()
+                ext[c] = w
+            except Exception as exc:
+                errors.append(f"ext: {exc}")
+    for c in list(ext.keys()):
+        if c not in codes:
+            ext.pop(c)
+    return errors
+
+
+def recompute_analysis(bundle):
+    try:
+        bundle["analysis"] = analysis.compute_all(bundle, state["scouting"])
+        bundle["dimensions"] = [{"key": k, "label": l, "desc": d} for k, l, d in analysis.DIMENSIONS]
+    except Exception as exc:  # analysis must never break data sync
+        state["lastError"] = f"analysis: {exc}"
+
+def bundle_team_numbers(bundle, codes):
+    nums = set()
+    for c in codes:
+        for t in (bundle["events"].get(c) or {}).get("teams", []):
+            nums.add(t["teamNumber"])
+    return nums
+
+
+def refresh(codes=None, teams="auto", note="手动刷新"):
+    """codes: events to refresh (None = all configured).
+    teams: 'auto' (teams of refreshed events), 'none', 'all', or an iterable of numbers."""
+    if not refresh_lock.acquire(blocking=False):
+        return False, "已有刷新任务在进行中"
+    state["refreshing"] = True
+    state["refreshNote"] = note
+    state["lastError"] = None
+    try:
+        with state_lock:
+            cfg = dict(state["config"])
+            bundle = json.loads(json.dumps(state["bundle"]))  # deep copy
+        season = cfg["season"]
+        codes = list(codes) if codes else list(cfg["events"])
+
+        errors = []
+        with ThreadPoolExecutor(4) as ex:
+            futs = {c: ex.submit(fetch_event, c, season) for c in codes}
+            for c, f in futs.items():
+                try:
+                    bundle["events"][c] = f.result()
+                    state["lastEventFetch"][c] = time.time()
+                except Exception as exc:
+                    errors.append(f"{c}: {exc}")
+
+        if teams == "auto":
+            nums = bundle_team_numbers(bundle, codes)
+        elif teams == "all":
+            nums = bundle_team_numbers(bundle, cfg["events"])
+        elif teams == "none":
+            nums = set()
+        else:
+            nums = set(teams)
+
+        if nums:
+            state["refreshNote"] = f"{note} · 同步 {len(nums)} 支队伍"
+            with ThreadPoolExecutor(10) as ex:
+                futs = {n: ex.submit(fetch_team, n, season, bundle["teams"].get(str(n))) for n in nums}
+                for n, f in futs.items():
+                    try:
+                        bundle["teams"][str(n)] = f.result()
+                    except Exception as exc:
+                        errors.append(f"team {n}: {exc}")
+            if teams in ("auto", "all"):
+                state["lastTeamFetch"] = time.time()
+
+        # drop events no longer configured
+        for c in list(bundle["events"].keys()):
+            if c not in cfg["events"]:
+                bundle["events"].pop(c)
+        if nums or not bundle.get("extEvents"):
+            state["refreshNote"] = f"{note} · 拉取对手其他赛事"
+            errors += fetch_ext_events(bundle, season)
+        for w in bundle["events"].values():
+            w["meta"] = event_status(w)
+        recompute_analysis(bundle)
+        bundle["season"] = season
+        bundle["updatedAt"] = now_iso()
+        save_json(DATA_PATH, bundle)
+        with state_lock:
+            state["bundle"] = bundle
+        if errors:
+            state["lastError"] = "; ".join(errors[:5])
+        return True, bundle["updatedAt"]
+    except Exception as exc:
+        state["lastError"] = str(exc)
+        return False, str(exc)
+    finally:
+        state["refreshing"] = False
+        state["refreshNote"] = ""
+        refresh_lock.release()
+
+
+def refresh_async(**kw):
+    threading.Thread(target=refresh, kwargs=kw, daemon=True).start()
+
+
+def poller():
+    time.sleep(5)
+    while True:
+        try:
+            with state_lock:
+                cfg = state["config"]
+                bundle = state["bundle"]
+            nowt = time.time()
+            due, any_live = [], False
+            for c in cfg["events"]:
+                w = bundle["events"].get(c)
+                live = bool(w) and event_status(w)["status"] == "live"
+                any_live |= live
+                every = LIVE_EVENT_EVERY if live else IDLE_EVENT_EVERY
+                if not w or nowt - state["lastEventFetch"].get(c, 0) > every:
+                    due.append(c)
+            team_every = LIVE_TEAM_EVERY if any_live else IDLE_TEAM_EVERY
+            teams_due = nowt - state["lastTeamFetch"] > team_every
+            if due or teams_due:
+                refresh(codes=due or cfg["events"], teams="all" if teams_due else "none", note="自动同步")
+        except Exception as exc:
+            state["lastError"] = f"poller: {exc}"
+        time.sleep(20)
+
+
+# ----------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        gz = "gzip" in (self.headers.get("Accept-Encoding") or "") and len(body) > 2048
+        if gz:
+            body = gzip.compress(body, 5)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_bytes(self, data, ctype, filename=None):
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        if filename:
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(filename))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def status_payload(self):
+        return {
+            "refreshing": state["refreshing"],
+            "refreshNote": state["refreshNote"],
+            "lastError": state["lastError"],
+            "serverTime": now_iso(),
+        }
+
+    def route(self, method):
+        p = urllib.parse.urlparse(self.path)
+        path, qs = p.path, {k: v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
+
+        if method == "GET" and path in ("/", "/index.html"):
+            with open(os.path.join(PUBLIC_DIR, "index.html"), "rb") as f:
+                return self.send_bytes(f.read(), "text/html; charset=utf-8")
+
+        if path == "/api/data":
+            with state_lock:
+                b, cfg = state["bundle"], state["config"]
+            payload = {"config": cfg, "scouting": state["scouting"], **self.status_payload()}
+            if qs.get("since") and qs["since"].replace(" ", "+") == b.get("updatedAt"):
+                payload["changed"] = False
+            else:
+                payload["changed"] = True
+                payload["bundle"] = b
+            return self.send_json(payload)
+
+        if path == "/api/status":
+            with state_lock:
+                payload = {"updatedAt": state["bundle"].get("updatedAt"), **self.status_payload()}
+            return self.send_json(payload)
+
+        if path == "/api/refresh":
+            full = qs.get("full", "1") == "1"
+            ok, msg = refresh(teams="all" if full else "none", note="手动刷新")
+            return self.send_json({"ok": ok, "message": msg, **self.status_payload()}, 200 if ok else 409)
+
+        if path == "/api/events/add":
+            code = (qs.get("code") or "").strip().upper()
+            if not code:
+                return self.send_json({"ok": False, "message": "缺少赛事代码"}, 400)
+            with state_lock:
+                cfg = state["config"]
+                season = cfg["season"]
+            try:
+                ev = get_json(f"/events/{season}/{code}")
+            except Exception as exc:
+                return self.send_json({"ok": False, "message": f"FTCScout 请求失败：{exc}"}, 502)
+            if not ev:
+                return self.send_json({"ok": False, "message": f"FTCScout 上没有 {season} 赛季的 {code}"}, 404)
+            with state_lock:
+                if code not in cfg["events"]:
+                    cfg["events"].append(code)
+                    save_json(CONFIG_PATH, cfg)
+            refresh_async(codes=[code], teams="auto", note=f"添加赛事 {code}")
+            return self.send_json({"ok": True, "message": f"已添加 {ev.get('name')}，正在拉取数据…", "event": ev})
+
+        if path == "/api/events/remove":
+            code = (qs.get("code") or "").strip().upper()
+            with state_lock:
+                cfg = state["config"]
+                if code in cfg["events"]:
+                    cfg["events"].remove(code)
+                    save_json(CONFIG_PATH, cfg)
+                    state["bundle"]["events"].pop(code, None)
+                    state["bundle"]["updatedAt"] = now_iso()
+                    save_json(DATA_PATH, state["bundle"])
+            return self.send_json({"ok": True})
+
+        if path == "/api/config/myteam":
+            n = qs.get("team", "")
+            if n.isdigit():
+                with state_lock:
+                    state["config"]["myTeam"] = int(n)
+                    save_json(CONFIG_PATH, state["config"])
+            return self.send_json({"ok": True, "config": state["config"]})
+
+        if path == "/api/events/replay" and method == "POST":
+            code = (qs.get("code") or "").strip().upper()
+            if not code:
+                return self.send_json({"ok": False, "message": "缺少赛事代码"}, 400)
+            token = state["config"].get("scoutToken")
+            if token and self.headers.get("X-Scout-Token") != token:
+                return self.send_json({"ok": False, "message": "需要侦察口令"}, 403)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(length, 10000)).decode("utf-8") or "{}")
+            except Exception:
+                return self.send_json({"ok": False, "message": "请求格式错误"}, 400)
+            with state_lock:
+                replays = state["config"].setdefault("eventReplays", {})
+                lst = replays.setdefault(code, [])
+                if qs.get("delete") == "1":
+                    target_url = (body.get("url") or "").strip()
+                    replays[code] = [x for x in lst if x.get("url") != target_url]
+                else:
+                    url = (body.get("url") or "").strip()
+                    label = (body.get("label") or "斗鱼直播回放").strip()[:40]
+                    if not (url.startswith("http://") or url.startswith("https://")):
+                        return self.send_json({"ok": False, "message": "链接必须以 http:// 或 https:// 开头"}, 400)
+                    if not any(x.get("url") == url for x in lst):
+                        lst.append({"label": label, "url": url})
+                save_json(CONFIG_PATH, state["config"])
+            return self.send_json({"ok": True, "config": state["config"]})
+
+        if path in ("/api/search/events", "/api/search/teams"):
+            q = (qs.get("q") or "").strip()
+            if len(q) < 2:
+                return self.send_json({"results": []})
+            season = state["config"]["season"]
+            key = (path, q.lower())
+            hit = search_cache.get(key)
+            if hit and time.time() - hit[0] < 600:
+                return self.send_json({"results": hit[1]})
+            try:
+                if path.endswith("events"):
+                    res = get_json(f"/events/search/{season}?searchText={urllib.parse.quote(q)}&limit=40") or []
+                    res.sort(key=lambda e: e.get("start") or "")
+                else:
+                    res = []
+                    if q.isdigit():
+                        t = get_json(f"/teams/{q}")
+                        if t:
+                            res.append(t)
+                    res += [t for t in (get_json(f"/teams/search?searchText={urllib.parse.quote(q)}&limit=20") or []) if not res or t.get("number") != res[0].get("number")]
+                search_cache[key] = (time.time(), res)
+                return self.send_json({"results": res})
+            except Exception as exc:
+                return self.send_json({"results": [], "error": str(exc)}, 502)
+
+        if path.startswith("/api/scout/") and method == "POST":
+            parts = path.strip("/").split("/")
+            num = parts[2] if len(parts) > 2 else ""
+            if not num.isdigit():
+                return self.send_json({"ok": False, "message": "invalid team"}, 400)
+            token = state["config"].get("scoutToken")
+            if token and self.headers.get("X-Scout-Token") != token:
+                return self.send_json({"ok": False, "message": "侦察口令错误（config.json 中的 scoutToken）"}, 403)
+            with state_lock:
+                lst = state["scouting"].setdefault(num, [])
+                if len(parts) > 3 and parts[3] == "delete":
+                    state["scouting"][num] = [e for e in lst if e.get("id") != qs.get("id")]
+                else:
+                    try:
+                        length = int(self.headers.get("Content-Length") or 0)
+                        entry = json.loads(self.rfile.read(min(length, 20000)).decode("utf-8") or "{}")
+                    except Exception:
+                        return self.send_json({"ok": False, "message": "bad json"}, 400)
+                    allowed = {"intakeType", "intakeSpeed", "shooterType", "accuracy", "drivetrain", "autoRating", "autoDesc",
+                               "defenseRating", "antiDefense", "reliabilityRating", "driverSkill", "role", "source", "author", "notes"}
+                    entry = {k: v for k, v in entry.items() if k in allowed}
+                    for k, v in list(entry.items()):
+                        if isinstance(v, str):
+                            entry[k] = v[:1000]
+                    entry["id"] = f"{int(time.time() * 1000)}"
+                    entry["ts"] = now_iso()
+                    lst.append(entry)
+                save_json(SCOUT_PATH, state["scouting"])
+                recompute_analysis(state["bundle"])
+                state["bundle"]["updatedAt"] = now_iso()
+            return self.send_json({"ok": True, "scouting": state["scouting"].get(num, [])})
+
+        if path.startswith("/api/team/"):
+            num = path.rsplit("/", 1)[-1]
+            if not num.isdigit():
+                return self.send_json({"error": "invalid team"}, 400)
+            with state_lock:
+                existing = state["bundle"]["teams"].get(num)
+                season = state["config"]["season"]
+            if existing and qs.get("live") != "1":
+                return self.send_json({"team": existing, "live": False})
+            try:
+                prof = fetch_team(int(num), season, existing, force_info=True)
+            except Exception as exc:
+                return self.send_json({"error": str(exc)}, 502)
+            if not prof.get("info"):
+                return self.send_json({"error": f"FTCScout 上找不到队伍 {num}"}, 404)
+            with state_lock:
+                if existing is not None:   # only persist teams that belong to tracked events
+                    state["bundle"]["teams"][num] = prof
+            return self.send_json({"team": prof, "live": True})
+
+        if path == "/api/download/word":
+            try:
+                import generate_word
+                with state_lock:
+                    b, cfg = state["bundle"], dict(state["config"])
+                fd, tmp = tempfile.mkstemp(suffix=".docx")
+                os.close(fd)
+                generate_word.build(b, cfg, tmp)
+                with open(tmp, "rb") as f:
+                    data = f.read()
+                os.remove(tmp)
+                name = f"FTC_{cfg['season']}_{'_'.join(cfg['events'])}_榜单报告_{dt.date.today():%m%d}.docx"
+                return self.send_bytes(data, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name)
+            except Exception as exc:
+                return self.send_json({"error": f"生成 Word 失败：{exc}"}, 500)
+
+        return self.send_json({"error": "not found"}, 404)
+
+    def do_GET(self):
+        self.route("GET")
+
+    def do_POST(self):
+        self.route("POST")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="FTC live leaderboard (FTCScout API)")
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8361)
+    args = ap.parse_args()
+
+    cfg = load_json(CONFIG_PATH, None)
+    if not cfg:
+        cfg = dict(DEFAULT_CONFIG)
+        save_json(CONFIG_PATH, cfg)
+    state["config"] = cfg
+    state["bundle"] = migrate_bundle(load_json(DATA_PATH, {}))
+    for w in state["bundle"]["events"].values():
+        w["meta"] = event_status(w)
+    state["bundle"].setdefault("updatedAt", None)
+    state["bundle"]["season"] = cfg["season"]
+    state["scouting"] = load_json(SCOUT_PATH, {})
+    recompute_analysis(state["bundle"])
+
+    threading.Thread(target=poller, daemon=True).start()
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"FTC leaderboard on http://127.0.0.1:{args.port}  (events: {', '.join(cfg['events'])})")
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
