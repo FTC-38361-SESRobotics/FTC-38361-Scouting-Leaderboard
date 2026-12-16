@@ -8,7 +8,7 @@ SERVICE_NAME="ftc-leaderboard"
 
 echo "==> App directory: $APP_DIR (user: $RUN_USER)"
 
-if ! python3 -m venv --help >/dev/null 2>&1; then
+if ! python3 -c "import ensurepip" >/dev/null 2>&1; then
   echo "==> Installing python3-venv..."
   sudo apt-get update -qq
   sudo apt-get install -y python3-venv python3-pip
