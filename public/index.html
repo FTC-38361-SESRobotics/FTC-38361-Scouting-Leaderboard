@@ -255,6 +255,50 @@ svg text{font-family:inherit}
 .mr-bar .tr{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden} .mr-bar .fl{height:100%;border-radius:99px}
 .mr-bar .vv{font-weight:700;text-align:right} .mr-bar .vv.best{color:var(--primary)}
 .verdict{display:grid;gap:6px} .verdict div{padding:8px 11px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:13px}
+/* Match Battle Card, Picklist & Pit Patrol */
+.mcard{cursor:pointer;transition:border-color .12s} .mcard:hover{border-color:var(--primary)}
+.mc-banner{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);margin-bottom:14px}
+.mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:780px){.mc-grid{grid-template-columns:1fr}.mc-banner{grid-template-columns:1fr;text-align:center}}
+.mc-col{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface2)}
+.mc-col.red{border-top:3px solid var(--red)} .mc-col.blue{border-top:3px solid var(--blue)}
+.mc-col-h{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.mc-team{border:1px solid var(--border);border-radius:9px;padding:10px;background:var(--surface);margin-bottom:8px}
+.mc-team:last-child{margin-bottom:0}
+.mc-team.me{border-color:var(--gold);background:var(--gold-soft)}
+.mc-top{display:flex;gap:10px;align-items:flex-start}
+.mc-thumb{width:76px;height:56px;border-radius:7px;object-fit:cover;background:var(--bg2);border:1px solid var(--border);cursor:zoom-in;flex-shrink:0}
+.mc-thumb.none{display:grid;place-items:center;font-size:11px;color:var(--faint);cursor:default}
+.mc-kpis{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.mc-kpis b{color:var(--text)}
+.mc-weak{font-size:12px;color:var(--red);margin-top:5px}
+
+.pl-wrap{padding:12px 14px;display:grid;gap:8px}
+.pl-row{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--surface2);display:grid;grid-template-columns:40px minmax(190px,1.2fr) minmax(170px,1fr) auto;gap:10px;align-items:center}
+.pl-row.picked{opacity:.48;background:var(--bg2)} .pl-row.picked .tname{text-decoration:line-through}
+.pl-row.tag-first{border-left:3px solid var(--green)} .pl-row.tag-backup{border-left:3px solid var(--primary)} .pl-row.tag-avoid{border-left:3px solid var(--red)}
+@media(max-width:920px){.pl-row{grid-template-columns:1fr;gap:8px}}
+.pl-btns{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pl-btn{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:4px 9px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+.pl-btn:hover{border-color:var(--primary);color:var(--primary)}
+.pl-btn.on-first{background:var(--green);border-color:var(--green);color:#fff}
+.pl-btn.on-backup{background:var(--primary);border-color:var(--primary);color:#fff}
+.pl-btn.on-avoid{background:var(--red);border-color:var(--red);color:#fff}
+.pl-btn.on-picked{background:#475569;border-color:#475569;color:#fff}
+.pl-note{padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px;width:100%;outline:none}
+.pl-note:focus{border-color:var(--primary)}
+
+.pit-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface2)}
+.pit-bar{flex:1;min-width:160px;height:7px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.pit-bar i{display:block;height:100%;background:var(--green)}
+.pit-grid{padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.pit-card{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface2);display:flex;flex-direction:column;gap:8px}
+.pit-card.done{border-color:var(--green)}
+.pit-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+.pit-row .plbl{color:var(--muted);font-weight:600;min-width:44px}
+.pit-pill{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;cursor:pointer}
+.pit-pill:hover{border-color:var(--primary);color:var(--primary)}
+.pit-pill.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-150%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;z-index:100;transition:transform .2s;box-shadow:var(--shadow-lg);max-width:90vw;border:1px solid rgba(255,255,255,.12)}
 .toast.show{transform:translate(-50%,0)}
 footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
@@ -367,6 +411,12 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
   </div>
 </div>
 
+<div class="modal" id="matchModal" onclick="if(event.target===this)closeMatchCard()">
+  <div class="mbox"><div class="mhead"><h3 id="mcTitle">单场作战卡</h3><button class="btn btn-ghost btn-sm" onclick="closeMatchCard()">关闭</button></div>
+    <div class="mbody" id="mcBody"></div>
+  </div>
+</div>
+
 <div class="tooltip" id="tip"></div>
 <div class="toast" id="toast"></div>
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lbImg" alt=""/><div class="cap" id="lbCap"></div></div>
@@ -431,6 +481,16 @@ function AN(n){return D?.analysis?.[String(n)]||null;}
 function DIMS(){return D?.dimensions||[];}
 function scoutOf(n){return (serverState.scouting||{})[String(n)]||[];}
 function dossierOf(n){return (serverState.dossier?.teams||{})[String(n)]||null;}
+function pitOf(n){return dossierOf(n)?.pitCheck||{};}
+function pickOf(code,n){return ((serverState.picklist||{})[code]||{})[String(n)]||{tag:"",picked:false,note:""};}
+function teamQuickTags(n){
+  const dos=dossierOf(n),pc=pitOf(n),r=AN(n)?.raw||{};
+  const tags=[];
+  for(const k of ["drivers","turret","autoAim","flower","autoBalls"])if(pc[k])tags.push({t:pc[k],ok:true});
+  if(!tags.length&&dos?.specialties?.length)for(const s of dos.specialties.slice(0,3))tags.push({t:s,ok:false});
+  if((r.flwMax||0)>0&&!tags.some(x=>/flower/i.test(x.t)))tags.push({t:`Flower 最高 ${r.flwMax}`,ok:true});
+  return tags.slice(0,4);
+}
 function matchLabel(m){return m.tournamentLevel==="Quals"?"Q"+m.id:"淘汰 "+(m.series||Math.floor(m.id/1000));}
 function matchResult(m,n){if(!m.hasBeenPlayed)return null;const me=(m.teams||[]).find(t=>t.teamNumber===n);if(!me)return null;const r=m.scores?.red?.totalPoints,b=m.scores?.blue?.totalPoints;if(r==null||b==null)return null;if(r===b)return "T";return (me.alliance==="Red")===(r>b)?"W":"L";}
 function eventStats(n,c){return (E(c).teams||[]).find(t=>t.teamNumber===n)?.stats||null;}
@@ -531,16 +591,16 @@ function setEv(c){ev=c;localStorage.setItem("ftc_ev",c);view="rank";filt="ALL";t
 
 function renderNext(){
   const el=$("nextCard");if(!myTeam){el.innerHTML="";return;}
-  const ms=allMatches().filter(m=>(m.teams||[]).some(t=>t.teamNumber===myTeam)&&E(m._code).meta?.status==="live");
-  const next=ms.filter(m=>!m.hasBeenPlayed).sort((a,b)=>(a.scheduledStartTime||"").localeCompare(b.scheduledStartTime||"")||a.id-b.id)[0];
-  const last=ms.filter(m=>m.hasBeenPlayed).sort((a,b)=>(b.actualStartTime||"").localeCompare(a.actualStartTime||"")||b.id-a.id)[0];
+  const activeMs=allMatches().filter(m=>(m.teams||[]).some(t=>t.teamNumber===myTeam)&&E(m._code).meta?.status!=="finished");
+  const next=activeMs.filter(m=>!m.hasBeenPlayed).sort((a,b)=>(a.scheduledStartTime||"").localeCompare(b.scheduledStartTime||"")||a.id-b.id)[0];
+  const last=activeMs.filter(m=>m.hasBeenPlayed).sort((a,b)=>(b.actualStartTime||"").localeCompare(a.actualStartTime||"")||b.id-a.id)[0];
   const m=next||last;if(!m){el.innerHTML="";return;}
   const me=m.teams.find(t=>t.teamNumber===myTeam),p=predict(m),myP=me.alliance==="Red"?p.pRed:1-p.pRed;
-  const chip=t=>`<button class="tchip ${t.alliance==='Red'?'red':'blue'} ${t.teamNumber===myTeam?'me':''}" onclick="openTeam(${t.teamNumber})">#${t.teamNumber} <span class="tsub">${fmt(power(t.teamNumber),0)}</span></button>`;
+  const chip=t=>`<button class="tchip ${t.alliance==='Red'?'red':'blue'} ${t.teamNumber===myTeam?'me':''}" onclick="event.stopPropagation();openTeam(${t.teamNumber})">#${t.teamNumber} <span class="tsub">${fmt(power(t.teamNumber),0)}</span></button>`;
   const res=next?null:matchResult(m,myTeam);
   const time=m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"";
-  el.innerHTML=`<div class="nextcard">
-    <div><div class="lbl">${next?"我的下一场":"我的上一场"}</div><div style="font-size:18px;font-weight:800">${matchLabel(m)} <span class="tsub">${m._code}${time?" · "+time:""}</span></div><div class="tsub">我方 ${me.alliance==="Red"?"红":"蓝"}方 ${me.station==="One"?"1":"2"} 号位</div></div>
+  el.innerHTML=`<div class="nextcard" style="cursor:pointer" onclick="openMatchCard('${m._code}',${m.id})">
+    <div><div class="lbl">${next?"我的下一场":"我的上一场"}</div><div style="font-size:18px;font-weight:800">${matchLabel(m)} <span class="tsub">${m._code}${time?" · "+time:""}</span></div><div class="tsub">我方 ${me.alliance==="Red"?"红":"蓝"}方 ${me.station==="One"?"1":"2"} 号位 · <b style="color:var(--primary)">点看作战卡 →</b></div></div>
     <div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(chip).join("")}</div>
     <div style="text-align:center">${next?`<div class="nf" style="font-weight:800;font-size:16px"><span style="color:var(--red)">${fmt(p.pr,0)}</span> : <span style="color:var(--blue)">${fmt(p.pb,0)}</span></div><div class="tsub">OPR 预测 · 胜率 <b style="color:${myP>=.5?'var(--green)':'var(--red)'}">${(myP*100).toFixed(0)}%</b></div><div class="winbar"><div style="width:${p.pRed*100}%;background:var(--red)"></div><div style="flex:1;background:var(--blue)"></div></div>`
       :`<div class="score nf"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="tsub" style="font-weight:700;color:${res==='W'?'var(--green)':'var(--red)'}">${res==="W"?"胜利":res==="L"?"失利":"平局"}</div>`}</div>
@@ -564,17 +624,29 @@ function renderKpis(){
 
 function renderSeg(){
   const e=E(ev);
-  const views=ev==="ALL"?[["rank","实力榜"],["intel","能力矩阵"],["scatter","实力分布"]]:[["rank","队伍榜单"],["intel","能力矩阵"],["scatter","实力分布"],["matches",`赛程比分 (${(e.matches||[]).length})`],["awards",`奖项 (${(e.awards||[]).length})`]];
+  const views=ev==="ALL"?[["rank","实力榜"],["intel","能力矩阵"],["scatter","实力分布"],["pit","Pit 巡检"]]
+    :[["rank","队伍榜单"],["intel","能力矩阵"],["scatter","实力分布"],["matches",`赛程比分 (${(e.matches||[]).length})`],["picklist","选盟助手"],["pit","Pit 巡检"],["awards",`奖项 (${(e.awards||[]).length})`]];
   if(!views.some(v=>v[0]===view))view="rank";
   $("viewSeg").innerHTML=views.map(([k,l])=>`<button class="${view===k?'on':''}" onclick="setView('${k}')">${l}</button>`).join("");
-  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · 点 + 加入对比",intel:"每格为该项在追踪队伍中的百分位（0–100）· 悬停看依据",scatter:"横轴 Auto OPR · 纵轴 Teleop OPR · 圆越大总分越高",matches:"未赛场次显示 OPR 预测 · 已赛标出命中情况",awards:"点击卡片查看获奖队伍"}[view]||"";
+  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · 点 + 加入对比",intel:"每格为该项在追踪队伍中的百分位（0–100）· 悬停看依据",scatter:"横轴 Auto OPR · 纵轴 Teleop OPR · 圆越大总分越高",matches:"点击任意场次弹出「单场作战卡」· 点队号看档案",picklist:"按与己队互补度自动排序 · 一键标首选/备选/避雷，选盟时实时划掉已选队",pit:"比赛日早上逛 Pit 专用 · 快捷勾选实车特征并一键拍照上传",awards:"点击卡片查看获奖队伍"}[view]||"";
 }
 function setView(v){view=v;filt="ALL";writeHash();renderSeg();renderFilters();renderContent();}
 function renderFilters(){
   const el=$("filters");if(view==="awards"){el.style.display="none";return;}el.style.display="flex";
   let chips;
   if(view==="matches")chips=[["ALL","全部"],["MY",`只看 #${myTeam}`],["Q","资格赛"],["P","淘汰赛"],["UP","未赛"]];
-  else{const nums=scopeNums(),cnt=k=>nums.filter(n=>tier(n).k===k).length;
+  else if(view==="picklist"){
+    const nums=scopeNums().filter(n=>n!==myTeam);
+    const cntTag=t=>nums.filter(n=>pickOf(ev,n).tag===t&&!pickOf(ev,n).picked).length;
+    const pickedN=nums.filter(n=>pickOf(ev,n).picked).length;
+    chips=[["ALL",`全部<span class="c">${nums.length}</span>`],["AVAIL",`可选<span class="c">${nums.length-pickedN}</span>`],["first",`首选<span class="c">${cntTag("first")}</span>`],["backup",`备选<span class="c">${cntTag("backup")}</span>`],["avoid",`避雷<span class="c">${cntTag("avoid")}</span>`],["PICKED",`已被选走<span class="c">${pickedN}</span>`]];
+  }else if(view==="pit"){
+    const nums=scopeNums().filter(n=>n!==myTeam);
+    const noPhoto=nums.filter(n=>!(dossierOf(n)?.photos?.length)).length;
+    const hasRumor=nums.filter(n=>dossierOf(n)?.rumors&&!pitOf(n).done).length;
+    const doneN=nums.filter(n=>pitOf(n).done).length;
+    chips=[["ALL",`全部<span class="c">${nums.length}</span>`],["NOPHOTO",`缺照片<span class="c">${noPhoto}</span>`],["RUMOR",`有待核实<span class="c">${hasRumor}</span>`],["TODO",`未巡检<span class="c">${nums.length-doneN}</span>`],["DONE",`已完成<span class="c">${doneN}</span>`]];
+  }else{const nums=scopeNums(),cnt=k=>nums.filter(n=>tier(n).k===k).length;
     chips=[["ALL",`全部<span class="c">${nums.length}</span>`],["T1",`T1 顶级<span class="c">${cnt("T1")}</span>`],["T2",`T2 强队<span class="c">${cnt("T2")}</span>`],["T3",`T3 中坚<span class="c">${cnt("T3")}</span>`],["T0",`待首秀<span class="c">${cnt("T0")}</span>`]];
     if(codes().length>1)chips.push(["MULTI","跨站队伍"]);if(compare.length)chips.push(["CMP","对比栏中"]);}
   el.innerHTML=chips.map(([k,l])=>`<button class="chip ${filt===k?'on':''}" onclick="setFilt('${k}')">${l}</button>`).join("")+
@@ -591,7 +663,7 @@ function filteredNums(){
   if(q)nums=nums.filter(n=>`${n} ${info(n).name||""} ${info(n).city||""} ${info(n).schoolName||""} ${(info(n).sponsors||[]).join(" ")}`.toLowerCase().includes(q));
   return nums;
 }
-function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
+function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="picklist")return renderPicklist(el);if(view==="pit")return renderPit(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
 
 function renderTable(el){
   const live=ev!=="ALL"&&(E(ev).teams||[]).some(t=>t.stats),mx=maxOf(opr);
@@ -634,15 +706,221 @@ function matchCard(m){
   const red=(m.teams||[]).filter(t=>t.alliance==="Red"),blue=(m.teams||[]).filter(t=>t.alliance==="Blue");
   const r=m.scores?.red,b=m.scores?.blue,rs=r?.totalPoints,bs=b?.totalPoints;
   const rw=m.hasBeenPlayed&&rs>bs,bw=m.hasBeenPlayed&&bs>rs,mine=(m.teams||[]).some(t=>t.teamNumber===myTeam),p=predict(m);
-  const chip=(t,c,w)=>`<button class="tchip ${c} ${t.teamNumber===myTeam?'me':''} ${w?'win':''}" onclick="openTeam(${t.teamNumber})" onmouseenter="showTip(event,${t.teamNumber})" onmouseleave="hideTip()">#${t.teamNumber}</button>`;
+  const chip=(t,c,w)=>`<button class="tchip ${c} ${t.teamNumber===myTeam?'me':''} ${w?'win':''}" onclick="event.stopPropagation();openTeam(${t.teamNumber})" onmouseenter="showTip(event,${t.teamNumber})" onmouseleave="hideTip()">#${t.teamNumber}</button>`;
   const ok=m.hasBeenPlayed&&((p.pRed>=.5)===(rs>bs));
-  return `<div class="mcard ${mine?'mine':''}">
-    <div><div style="font-weight:700">${matchLabel(m)}</div><div class="ssub" style="text-align:left">${m.hasBeenPlayed?"已完赛":(m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"未开赛")}</div></div>
+  const code=m._code||ev;
+  return `<div class="mcard ${mine?'mine':''}" onclick="openMatchCard('${code}',${m.id})" title="点击查看本场四队作战卡">
+    <div><div style="font-weight:700">${matchLabel(m)}</div><div class="ssub" style="text-align:left">${m.hasBeenPlayed?"已完赛":(m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"未开赛")} · <span style="color:var(--primary)">作战卡</span></div></div>
     <div class="ally red">${red.map(t=>chip(t,"red",rw)).join("")}</div>
     <div>${m.hasBeenPlayed?`<div class="score nf"><span class="s ${rw?'w':''}" style="color:var(--red)">${rs}</span><span style="color:var(--faint)">:</span><span class="s ${bw?'w':''}" style="color:var(--blue)">${bs}</span></div><div class="ssub">Tips ${r?.tips??"-"}:${b?.tips??"-"} · 预测<span class="${ok?'pred-ok':'pred-bad'}">${ok?" 命中":" 偏差"}</span></div>`
       :`<div class="score nf" style="font-size:14px;color:var(--muted)"><span style="color:var(--red)">${fmt(p.pr,0)}</span>:<span style="color:var(--blue)">${fmt(p.pb,0)}</span></div><div class="ssub">预测 · 红方胜率 ${(p.pRed*100).toFixed(0)}%</div>`}</div>
     <div class="ally blue">${blue.map(t=>chip(t,"blue",bw)).join("")}</div></div>`;
 }
+
+/* Feature 1: Single-Match Battle Card Modal */
+function openMatchCard(code,matchId){
+  const m=(E(code).matches||[]).find(x=>x.id===matchId);
+  if(!m){toast("未找到该场次");return;}
+  const red=(m.teams||[]).filter(t=>t.alliance==="Red"),blue=(m.teams||[]).filter(t=>t.alliance==="Blue");
+  const p=predict(m),me=(m.teams||[]).find(t=>t.teamNumber===myTeam);
+  const mySide=me?.alliance||null;
+  const time=m.scheduledStartTime?new Date(m.scheduledStartTime).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):"";
+  $("mcTitle").textContent=`${code} · ${matchLabel(m)} 单场作战卡${time?" ("+time+")":""}`;
+
+  const renderUnit=t=>{
+    const n=t.teamNumber,dos=dossierOf(n),r=AN(n)?.raw||{},q=qs(n)||{};
+    const ph=dos?.photos?.[0],tags=teamQuickTags(n),sc=scoutOf(n).slice(-1)[0];
+    const park=r.endParkRate!=null?(r.endParkRate*100).toFixed(0)+"%":"—";
+    const pen=r.penaltyOpr!=null?fmt(r.penaltyOpr):"—";
+    const weak=dos?.weaknesses||"";
+    return `<div class="mc-team ${n===myTeam?'me':''}">
+      <div class="mc-top">
+        ${ph?`<img class="mc-thumb" src="${esc(ph.url)}" alt="#${n}" onclick="openLightbox('${esc(ph.url)}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">暂无实拍</div>`}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${teamBadge(n)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</b></div>
+            <button class="btn btn-ghost btn-sm" onclick="closeMatchCard();openTeam(${n})">档案</button>
+          </div>
+          <div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([orgOf(n),info(n).city,t.station==="One"?"1号位":"2号位"].filter(Boolean).join(" · "))}</div>
+          <div class="mc-kpis nf"><span>OPR <b>${fmt(power(n))}</b></span><span>Auto <b>${fmt(q.auto?.value)}</b></span><span>终局停 <b>${park}</b></span><span>罚分 <b>${pen}</b></span></div>
+        </div>
+      </div>
+      ${tags.length?`<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${tags.map(x=>`<span class="evp ${x.ok?'multi':''}">${esc(x.t)}</span>`).join("")}</div>`:""}
+      ${weak&&!/^暂/.test(weak)?`<div class="mc-weak">短板：${esc(weak.slice(0,70))}</div>`:""}
+      ${sc?.notes?`<div class="tsub" style="margin-top:4px">最新笔记：${esc(sc.notes.slice(0,65))}</div>`:""}
+    </div>`;
+  };
+
+  let brief="";
+  if(mySide){
+    const partner=m.teams.find(t=>t.alliance===mySide&&t.teamNumber!==myTeam)?.teamNumber;
+    const opps=m.teams.filter(t=>t.alliance!==mySide).map(t=>t.teamNumber);
+    const myP=mySide==="Red"?p.pRed:1-p.pRed;
+    const ptP=partner?power(partner):null,myPow=power(myTeam)||35;
+    let role,rpGoal,exec;
+    if(ptP!=null&&(ptP>=75||ptP-myPow>=30)){role="抱大腿辅助";rpGoal="争胜 + Swarm + 冲 7 Tips";exec=`把最佳自动起点和主射区让给 #${partner}；我方稳吃 Leave+Park，手动帮递球/抢 Flower，绝不挡道。`;}
+    else if(myP>=0.48){role="关键抢分局";rpGoal="争 3 胜分 + Swarm + 4 Tips";exec="有明显胜机！跑稳已验证自动，手动打近端 Hive，倒计时 15 秒无条件回区保 Swarm RP。";}
+    else if(myP<0.32){role="抗压保 RP 局";rpGoal="保底 Swarm + 4 Tips (1-2 RP)";exec="硬实力偏劣势，避免与对面强车碰撞吃 20 分大犯规；稳吃自己得分与停靠 RP。";}
+    else{role="胶着拼细节";rpGoal="拼胜负 + 稳拿 Swarm";exec="胜负接近，少掉球零犯规决定胜负；保持通道畅通，终局提前 15 秒回区。";}
+    const talks=[];
+    if(partner){
+      const pr=AN(partner)?.raw||{},pd=dossierOf(partner),ptags=teamQuickTags(partner);
+      if((pr.autoOpr||0)>=24)talks.push(`#${partner} 自动很强（Auto ${fmt(pr.autoOpr)}），开局路线优先让给对方`);
+      if(pr.endParkRate!=null&&pr.endParkRate<0.7)talks.push(`#${partner} 终局停靠率仅 ${(pr.endParkRate*100).toFixed(0)}%，务必约定最后 15 秒双车回区`);
+      if((pr.penaltyOpr||0)>=6)talks.push(`#${partner} 场均罚分偏高（${fmt(pr.penaltyOpr)}），注意配合走位防犯规`);
+      if((pr.flwMax||0)===0&&ptP>=80)talks.push(`#${partner} 几乎不打 Flower，38361 可顺手补 Flower 或专注递球`);
+      if(ptags.length)talks.push(`特征：${ptags.map(x=>x.t).join(" / ")}`);
+      if(pd?.rumors)talks.push(`待核实：${pd.rumors.slice(0,48)}`);
+    }
+    if(!talks.length)talks.push(`与 #${partner||"—"} 对齐自动起点与补球侧，确认终局 15 秒回区`);
+    const watch=[];
+    for(const o of opps){
+      const oraw=AN(o)?.raw||{},od=dossierOf(o),otags=teamQuickTags(o);
+      const bits=[];
+      if((power(o)||0)>=85)bits.push(`顶级火力(OPR ${fmt(power(o))})`);
+      if(otags.length)bits.push(otags.slice(0,2).map(x=>x.t).join("/"));
+      if((oraw.penaltyOpr||0)>=6)bits.push(`易犯规(${fmt(oraw.penaltyOpr)}分)`);
+      if(oraw.endParkRate!=null&&oraw.endParkRate<0.55)bits.push(`常丢终局停(${(oraw.endParkRate*100).toFixed(0)}%)`);
+      if(od?.weaknesses&&!/^暂/.test(od.weaknesses))bits.push(od.weaknesses.slice(0,36));
+      if(bits.length)watch.push(`#${o}：${bits.join(" · ")}`);
+    }
+    if(!watch.length)watch.push("常规对抗，保持中场净空、避免无谓接触犯规");
+    brief=`<div class="h3" style="margin-top:0">38361 赛前 3 条作战要点 <small>${role} · 预期胜率 ${(myP*100).toFixed(0)}%</small></div>
+      <div class="verdict" style="margin-bottom:14px">
+        <div><b>定调与执行（${role} · ${rpGoal}）：</b>${esc(exec)}</div>
+        <div><b>赛前队友沟通：</b>${esc(talks.join("；"))}</div>
+        <div><b>对手重点防范：</b>${esc(watch.join("；"))}</div>
+      </div>`;
+  }
+
+  const banner=`<div class="mc-banner">
+    <div style="text-align:right"><b style="color:var(--red)">红方联盟${mySide==="Red"?" (我方)":""}</b><div class="tsub nf">预期 ${fmt(p.pr,0)} 分</div></div>
+    <div style="text-align:center">${m.hasBeenPlayed?`<div class="score nf"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="tsub">Tips ${m.scores.red.tips??"-"} : ${m.scores.blue.tips??"-"}</div>`:`<div class="nf" style="font-weight:800;font-size:17px"><span style="color:var(--red)">${(p.pRed*100).toFixed(0)}%</span> : <span style="color:var(--blue)">${((1-p.pRed)*100).toFixed(0)}%</span></div><div class="tsub">OPR 胜率预测</div>`}</div>
+    <div><b style="color:var(--blue)">蓝方联盟${mySide==="Blue"?" (我方)":""}</b><div class="tsub nf">预期 ${fmt(p.pb,0)} 分</div></div>
+  </div>`;
+
+  $("mcBody").innerHTML=`${banner}${brief}<div class="mc-grid">
+    <div class="mc-col red"><div class="mc-col-h"><span style="color:var(--red)">红方 2 队${mySide==="Red"?"（我方同盟）":""}</span><span class="tsub nf">合计 OPR ${fmt(p.pr,0)}</span></div>${red.map(renderUnit).join("")}</div>
+    <div class="mc-col blue"><div class="mc-col-h"><span style="color:var(--blue)">蓝方 2 队${mySide==="Blue"?"（我方同盟）":""}</span><span class="tsub nf">合计 OPR ${fmt(p.pb,0)}</span></div>${blue.map(renderUnit).join("")}</div>
+  </div>`;
+  $("matchModal").classList.add("open");
+}
+function closeMatchCard(){$("matchModal").classList.remove("open");}
+
+/* Feature 3: Alliance Selection Picklist */
+function pickScore(n){
+  const a=AN(n),r=a?.raw||{},pc=pitOf(n);
+  const p=power(n)??15;
+  let s=p;
+  if(r.endParkRate!=null)s+=(r.endParkRate-0.6)*18;
+  if(r.leaveRate!=null)s+=(r.leaveRate-0.7)*10;
+  if(r.penaltyOpr!=null)s-=Math.max(0,r.penaltyOpr-2)*2.2;
+  if((r.flwMax||0)>0||pc.flower==="打Flower")s+=12;
+  if((r.autoOpr||0)>=22)s+=6;
+  return s;
+}
+function renderPicklist(el){
+  const code=ev;
+  let nums=scopeNums().filter(n=>n!==myTeam);
+  const q=tq.trim().toLowerCase();
+  if(q)nums=nums.filter(n=>`${n} ${tname(n)} ${orgOf(n)} ${pickOf(code,n).note||""}`.toLowerCase().includes(q));
+  if(filt==="AVAIL")nums=nums.filter(n=>!pickOf(code,n).picked);
+  else if(filt==="PICKED")nums=nums.filter(n=>pickOf(code,n).picked);
+  else if(["first","backup","avoid"].includes(filt))nums=nums.filter(n=>pickOf(code,n).tag===filt);
+  const tagOrd={first:0,backup:1,"":2,avoid:3};
+  nums.sort((a,b)=>{
+    const pa=pickOf(code,a),pb=pickOf(code,b);
+    if(!!pa.picked!==!!pb.picked)return pa.picked?1:-1;
+    if(tagOrd[pa.tag||""]!==tagOrd[pb.tag||""])return tagOrd[pa.tag||""]-tagOrd[pb.tag||""];
+    return pickScore(b)-pickScore(a);
+  });
+  if(!nums.length){el.innerHTML=`<div class="empty">没有符合筛选条件的候选队伍</div>`;return;}
+  el.innerHTML=`<div class="pl-wrap">${nums.map((n,i)=>{
+    const pk=pickOf(code,n),r=AN(n)?.raw||{},tags=teamQuickTags(n),st=eventStats(n,code);
+    const park=r.endParkRate!=null?(r.endParkRate*100).toFixed(0)+"%":"—";
+    const pen=r.penaltyOpr!=null?fmt(r.penaltyOpr):"—";
+    const sc=pickScore(n);
+    return `<div class="pl-row ${pk.picked?'picked':''} ${pk.tag?'tag-'+pk.tag:''}">
+      <div style="text-align:center"><span class="rank ${i<3&&!pk.picked?'g'+(i+1):''}">${i+1}</span><div class="tsub nf" style="margin-top:2px" title="互补推荐分">${fmt(sc,0)}</div></div>
+      <div style="min-width:0;cursor:pointer" onclick="openTeam(${n})">
+        <div style="display:flex;align-items:center;gap:8px">${teamBadge(n)}<span class="tname">${esc(tname(n))}</span>${st?.rank?`<span class="evp">本站 #${st.rank}</span>`:""}</div>
+        <div class="tsub" style="margin-top:2px">${esc([orgOf(n),info(n).city,`OPR ${fmt(power(n))}`,`终局停 ${park}`,`罚分 ${pen}`].filter(Boolean).join(" · "))}</div>
+        ${tags.length?`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${tags.map(x=>`<span class="evp ${x.ok?'multi':''}">${esc(x.t)}</span>`).join("")}</div>`:""}
+      </div>
+      <div><input class="pl-note" value="${esc(pk.note||'')}" placeholder="选盟备注（失焦/回车自动保存）…" onkeydown="if(event.key==='Enter')this.blur()" onblur="savePickNote('${code}',${n},this)" /></div>
+      <div class="pl-btns">
+        <button class="pl-btn ${pk.tag==='first'?'on-first':''}" onclick="setPickTag('${code}',${n},'${pk.tag==='first'?'':'first'}')">首选</button>
+        <button class="pl-btn ${pk.tag==='backup'?'on-backup':''}" onclick="setPickTag('${code}',${n},'${pk.tag==='backup'?'':'backup'}')">备选</button>
+        <button class="pl-btn ${pk.tag==='avoid'?'on-avoid':''}" onclick="setPickTag('${code}',${n},'${pk.tag==='avoid'?'':'avoid'}')">避雷</button>
+        <button class="pl-btn ${pk.picked?'on-picked':''}" onclick="togglePicked('${code}',${n})">${pk.picked?"恢复":"已选走"}</button>
+      </div>
+    </div>`;
+  }).join("")}</div>`;
+}
+async function updatePick(code,n,patch){
+  try{const j=await postScout(`/api/picklist/${code}/${n}`,patch);serverState.picklist=j.picklist;renderFilters();renderContent();}catch(e){toast(e.message);}
+}
+function setPickTag(code,n,tag){updatePick(code,n,{tag});}
+function togglePicked(code,n){const cur=pickOf(code,n);updatePick(code,n,{picked:!cur.picked});}
+function savePickNote(code,n,inp){const cur=pickOf(code,n);if(inp.value.trim()===(cur.note||""))return;updatePick(code,n,{note:inp.value.trim()});toast(`已保存 #${n} 选盟备注`);}
+
+/* Feature 4: Mobile Pit Patrol Checklist */
+const PIT_OPTS=[
+  ["drivers","操控",["单人","双人"]],
+  ["turret","炮台",["有炮台","无炮台"]],
+  ["autoAim","瞄准",["有自瞄","无自瞄"]],
+  ["flower","花朵",["打Flower","不打"]],
+  ["autoBalls","自动",["2+Tip","1Tip","仅停靠"]],
+];
+function renderPit(el){
+  const all=scopeNums().filter(n=>n!==myTeam);
+  const hasPhCnt=all.filter(n=>dossierOf(n)?.photos?.length).length;
+  const doneCnt=all.filter(n=>pitOf(n).done).length;
+  let nums=[...all];
+  const q=tq.trim().toLowerCase();
+  if(q)nums=nums.filter(n=>`${n} ${tname(n)} ${orgOf(n)}`.toLowerCase().includes(q));
+  if(filt==="NOPHOTO")nums=nums.filter(n=>!(dossierOf(n)?.photos?.length));
+  else if(filt==="RUMOR")nums=nums.filter(n=>dossierOf(n)?.rumors&&!pitOf(n).done);
+  else if(filt==="TODO")nums=nums.filter(n=>!pitOf(n).done);
+  else if(filt==="DONE")nums=nums.filter(n=>pitOf(n).done);
+  nums.sort((a,b)=>((!!pitOf(a).done)-(!!pitOf(b).done))||((power(b)??-1)-(power(a)??-1)));
+
+  const head=`<div class="pit-head">
+    <div style="font-size:12.5px">实机照片：<b>${hasPhCnt} / ${all.length}</b> 队 · 现场已巡检：<b>${doneCnt} / ${all.length}</b> 队</div>
+    <div class="pit-bar"><i style="width:${all.length?(doneCnt/all.length*100):0}%"></i></div>
+    <div class="tsub">点击标签即刻保存并全队同步</div>
+  </div>`;
+  if(!nums.length){el.innerHTML=head+`<div class="empty">当前筛选下没有待巡检队伍</div>`;return;}
+  el.innerHTML=head+`<div class="pit-grid">${nums.map(n=>{
+    const dos=dossierOf(n),pc=pitOf(n),ph=dos?.photos?.[0];
+    return `<div class="pit-card ${pc.done?'done':''}">
+      <div class="mc-top">
+        ${ph?`<img class="mc-thumb" src="${esc(ph.url)}" alt="#${n}" onclick="openLightbox('${esc(ph.url)}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">缺照片</div>`}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer" onclick="openTeam(${n})">${teamBadge(n)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</b></div>
+            <span class="tier ${tier(n).c}">${fmt(power(n),0)}</span>
+          </div>
+          <div class="tsub" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([orgOf(n),info(n).city].filter(Boolean).join(" · "))}</div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="triggerPhotoUpload(${n})">${ph?"补拍照片":"拍照 / 传图"}</button>
+            <button class="btn btn-ghost btn-sm" style="${pc.done?'border-color:var(--green);color:var(--green)':''}" onclick="togglePitDone(${n})">${pc.done?"✓ 已巡检":"标为已巡检"}</button>
+            <button class="btn btn-ghost btn-sm" onclick="openTeam(${n})">详情</button>
+          </div>
+        </div>
+      </div>
+      ${dos?.rumors?`<div class="rumor-box" style="margin-top:0;padding:6px 9px;font-size:12px"><b>待核实：</b>${esc(dos.rumors)}</div>`:""}
+      ${PIT_OPTS.map(([k,lbl,opts])=>`<div class="pit-row"><span class="plbl">${lbl}</span>${opts.map(v=>`<button class="pit-pill ${pc[k]===v?'on':''}" onclick="setPitOpt(${n},'${k}','${pc[k]===v?'':v}')">${v}</button>`).join("")}</div>`).join("")}
+      <input class="pl-note" value="${esc(pc.note||'')}" placeholder="现场一句话速记（车况/发射速度/自动路线…）" onkeydown="if(event.key==='Enter')this.blur()" onblur="savePitNote(${n},this)" />
+    </div>`;
+  }).join("")}</div>`;
+}
+async function updatePit(n,patch){
+  try{const j=await postScout(`/api/pitcheck/${n}`,patch);serverState.dossier=j.dossier;renderFilters();renderContent();if(curTeam===n)renderDrawer();}catch(e){toast(e.message);}
+}
+function setPitOpt(n,k,v){updatePit(n,{[k]:v});}
+function togglePitDone(n){updatePit(n,{done:!pitOf(n).done});}
+function savePitNote(n,inp){if(inp.value.trim()===(pitOf(n).note||""))return;updatePit(n,{note:inp.value.trim()});toast(`已保存 #${n} Pit 速记`);}
 function renderAwards(el){
   const aw=E(ev).awards||[];if(!aw.length){el.innerHTML=`<div class="empty">奖项将在赛事结束后公布</div>`;return;}
   const order=Object.keys(AWARD),sorted=[...aw].sort((a,b)=>(order.indexOf(a.type)-order.indexOf(b.type))||(a.placement-b.placement));
@@ -757,8 +1035,11 @@ function dossierSection(n){
     :`<div class="tsub" style="margin-bottom:8px">暂未收录实车照片 — 比赛日维修区拍照后点右上角「上传机器照片」即可添加到这里。</div>`;
   let body="";
   if(dos){
+    const pc=dos.pitCheck||{};
+    const pcTags=["drivers","turret","autoAim","flower","autoBalls"].filter(k=>pc[k]).map(k=>pc[k]);
     const specs=[["操控模式",dos.driverMode],["瞄准与视觉",dos.aiming],["机械与底盘",dos.hardware],["自动特点",dos.autoNotes],["已知短板",dos.weaknesses],["同盟 / 对抗建议",dos.tactics]].filter(x=>x[1]);
-    body=`${dos.specialties?.length?`<div style="margin-bottom:8px">${dos.specialties.map(s=>`<span class="evp multi" style="font-size:11.5px;padding:2px 8px">${esc(s)}</span>`).join("")}</div>`:""}
+    body=`${pcTags.length?`<div style="margin-bottom:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="tsub" style="font-weight:700;color:var(--green)">Pit 实测：</span>${pcTags.map(s=>`<span class="evp multi" style="font-size:11.5px;padding:2px 8px">${esc(s)}</span>`).join("")}${pc.note?`<span class="tsub">· ${esc(pc.note)}</span>`:""}</div>`:""}
+      ${dos.specialties?.length?`<div style="margin-bottom:8px">${dos.specialties.map(s=>`<span class="evp" style="font-size:11.5px;padding:2px 8px">${esc(s)}</span>`).join("")}</div>`:""}
       <div class="dos-grid">${specs.map(([k,v])=>`<div class="dos-item"><div class="k">${k}</div><div>${esc(v)}</div></div>`).join("")}</div>
       ${dos.rumors?`<div class="rumor-box"><b>待现场核实情报：</b>${esc(dos.rumors)}</div>`:""}
       ${dos.sources?.length?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${dos.sources.map(s=>`<a class="btn btn-ghost btn-sm" href="${esc(s.url)}" target="_blank">${esc(s.label)} ↗</a>`).join("")}</div>`:""}`;
@@ -780,7 +1061,7 @@ async function handlePhotoUpload(inp){
       rd.onerror=reject;rd.readAsDataURL(f);
     });
     const j=await postScout(`/api/robot-photo/${uploadTargetTeam}`,{dataUrl,caption});
-    serverState.dossier=j.dossier;toast("照片已保存");if(curTeam)renderDrawer();
+    serverState.dossier=j.dossier;toast("照片已保存");if(curTeam)renderDrawer();if(view==="pit"||view==="picklist")renderContent();
   }catch(e){toast("上传失败："+e.message);}
 }
 async function delRobotPhoto(n,url){
@@ -815,8 +1096,8 @@ function drawerMatches(n){
     const w=ms.filter(m=>matchResult(m,n)==="W").length,l=ms.filter(m=>matchResult(m,n)==="L").length;
     h+=`<div class="h3"><span>${c} · ${esc(evShort(c))}</span><span style="display:flex;gap:8px;align-items:center"><small>${w} 胜 ${l} 负</small><button class="btn btn-ghost btn-sm" onclick="openReplay('${c}',${n})">回放 / 斗鱼</button></span></div><div style="display:grid;gap:6px">`+ms.map(m=>{
       const res=matchResult(m,n),me=m.teams.find(t=>t.teamNumber===n),sc=me.alliance==="Red"?m.scores?.red:m.scores?.blue,rc=res==="W"?"var(--green)":res==="L"?"var(--red)":"var(--muted)";
-      const chip=(t,k)=>`<button class="tchip ${k} ${t.teamNumber===n?'me':''}" onclick="openTeam(${t.teamNumber})">#${t.teamNumber}</button>`;const p=predict(m);
-      return `<div class="mcard" style="grid-template-columns:84px 1fr 120px 1fr;padding:8px 10px;border-left:3px solid ${rc}"><div><b>${matchLabel(m)}</b><div style="font-size:11.5px;font-weight:700;color:${rc}">${res==="W"?"胜":res==="L"?"负":res==="T"?"平":"待赛"}</div></div><div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(t=>chip(t,"red")).join("")}</div><div>${m.hasBeenPlayed?`<div class="score nf" style="font-size:15px"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="ssub">Tips ${sc?.tips??"-"} · Swarm ${sc?.swarmRp?"有":"无"}</div>`:`<div class="score nf" style="font-size:13px;color:var(--muted)">${fmt(p.pr,0)}:${fmt(p.pb,0)}</div><div class="ssub">OPR 预测</div>`}</div><div class="ally blue">${m.teams.filter(t=>t.alliance==="Blue").map(t=>chip(t,"blue")).join("")}</div></div>`;}).join("")+"</div>";}
+      const chip=(t,k)=>`<button class="tchip ${k} ${t.teamNumber===n?'me':''}" onclick="event.stopPropagation();openTeam(${t.teamNumber})">#${t.teamNumber}</button>`;const p=predict(m);
+      return `<div class="mcard" style="grid-template-columns:84px 1fr 120px 1fr;padding:8px 10px;border-left:3px solid ${rc}" onclick="openMatchCard('${c}',${m.id})" title="点击查看本场作战卡"><div><b>${matchLabel(m)}</b><div style="font-size:11.5px;font-weight:700;color:${rc}">${res==="W"?"胜":res==="L"?"负":res==="T"?"平":"待赛"}</div></div><div class="ally red">${m.teams.filter(t=>t.alliance==="Red").map(t=>chip(t,"red")).join("")}</div><div>${m.hasBeenPlayed?`<div class="score nf" style="font-size:15px"><span style="color:var(--red)">${m.scores.red.totalPoints}</span>:<span style="color:var(--blue)">${m.scores.blue.totalPoints}</span></div><div class="ssub">Tips ${sc?.tips??"-"} · Swarm ${sc?.swarmRp?"有":"无"}</div>`:`<div class="score nf" style="font-size:13px;color:var(--muted)">${fmt(p.pr,0)}:${fmt(p.pb,0)}</div><div class="ssub">OPR 预测</div>`}</div><div class="ally blue">${m.teams.filter(t=>t.alliance==="Blue").map(t=>chip(t,"blue")).join("")}</div></div>`;}).join("")+"</div>";}
   return h||`<div class="empty">该队在追踪赛事中暂无场次</div>`;
 }
 
@@ -1083,7 +1364,7 @@ $("gSearch").addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{
   const typing=["INPUT","TEXTAREA"].includes(document.activeElement.tagName);
   if(e.key==="/"&&!typing){e.preventDefault();$("gSearch").focus();}
-  if(e.key==="Escape"){if($("lightbox").classList.contains("open"))$("lightbox").classList.remove("open");else if($("replayModal").classList.contains("open"))closeReplay();else if($("evModal").classList.contains("open"))closeAddEvent();else if($("cmpModal").classList.contains("open"))closeCompare();else if(curTeam)closeTeam();}
+  if(e.key==="Escape"){if($("lightbox").classList.contains("open"))$("lightbox").classList.remove("open");else if($("matchModal").classList.contains("open"))closeMatchCard();else if($("replayModal").classList.contains("open"))closeReplay();else if($("evModal").classList.contains("open"))closeAddEvent();else if($("cmpModal").classList.contains("open"))closeCompare();else if(curTeam)closeTeam();}
   if(e.key==="ArrowLeft"&&!typing&&curTeam&&navStack.length)navBack();
 });
 

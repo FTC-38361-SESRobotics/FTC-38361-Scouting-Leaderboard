@@ -8,9 +8,11 @@ live), and proxies FTCScout search so the UI can add any event / open any team.
 """
 import argparse
 import datetime as dt
+import glob
 import gzip
 import json
 import os
+import ssl
 import tempfile
 import threading
 import time
@@ -26,6 +28,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "ftc_data.json")
 SCOUT_PATH = os.path.join(BASE_DIR, "data", "scouting.json")
 DOSSIER_PATH = os.path.join(BASE_DIR, "data", "dossier.json")
+PICKLIST_PATH = os.path.join(BASE_DIR, "data", "picklist.json")
+CERTS_DIR = os.path.join(BASE_DIR, "certs")
 ROBOT_PUBLIC_DIR = os.path.join(BASE_DIR, "public", "robots")
 ROBOT_UPLOAD_DIR = os.path.join(BASE_DIR, "data", "robots")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -56,6 +60,7 @@ state = {
     "lastTeamFetch": 0,
     "scouting": {},
     "dossier": {},
+    "picklist": {},
 }
 
 
@@ -428,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/data":
             with state_lock:
                 b, cfg = state["bundle"], state["config"]
-            payload = {"config": cfg, "scouting": state["scouting"], "dossier": state["dossier"], **self.status_payload()}
+            payload = {"config": cfg, "scouting": state["scouting"], "dossier": state["dossier"], "picklist": state["picklist"], **self.status_payload()}
             if qs.get("since") and qs["since"].replace(" ", "+") == b.get("updatedAt"):
                 payload["changed"] = False
             else:
@@ -539,6 +544,64 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 return self.send_json({"results": [], "error": str(exc)}, 502)
 
+        if path.startswith("/api/picklist/") and method == "POST":
+            parts = path.strip("/").split("/")
+            code = parts[2].upper() if len(parts) > 2 else ""
+            num = parts[3] if len(parts) > 3 else ""
+            if not code or not num.isdigit():
+                return self.send_json({"ok": False, "message": "invalid picklist target"}, 400)
+            token = state["config"].get("scoutToken")
+            if token and self.headers.get("X-Scout-Token") != token:
+                return self.send_json({"ok": False, "message": "需要侦察口令"}, 403)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(length, 10000)).decode("utf-8") or "{}")
+            except Exception:
+                return self.send_json({"ok": False, "message": "请求格式错误"}, 400)
+            with state_lock:
+                ev_map = state["picklist"].setdefault(code, {})
+                cur = ev_map.setdefault(num, {"tag": "", "picked": False, "note": ""})
+                if "tag" in body and body["tag"] in ("", "first", "backup", "avoid"):
+                    cur["tag"] = body["tag"]
+                if "picked" in body:
+                    cur["picked"] = bool(body["picked"])
+                if "note" in body and isinstance(body["note"], str):
+                    cur["note"] = body["note"].strip()[:200]
+                cur["ts"] = now_iso()
+                save_json(PICKLIST_PATH, state["picklist"])
+                state["bundle"]["updatedAt"] = now_iso()
+            return self.send_json({"ok": True, "picklist": state["picklist"]})
+
+        if path.startswith("/api/pitcheck/") and method == "POST":
+            parts = path.strip("/").split("/")
+            num = parts[2] if len(parts) > 2 else ""
+            if not num.isdigit():
+                return self.send_json({"ok": False, "message": "invalid team"}, 400)
+            token = state["config"].get("scoutToken")
+            if token and self.headers.get("X-Scout-Token") != token:
+                return self.send_json({"ok": False, "message": "需要侦察口令"}, 403)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(length, 10000)).decode("utf-8") or "{}")
+            except Exception:
+                return self.send_json({"ok": False, "message": "请求格式错误"}, 400)
+            allowed = {"drivers", "turret", "autoAim", "flower", "autoBalls", "note", "done"}
+            with state_lock:
+                teams_map = state["dossier"].setdefault("teams", {})
+                td = teams_map.setdefault(num, {"photos": []})
+                pc = td.setdefault("pitCheck", {})
+                for k, v in body.items():
+                    if k not in allowed:
+                        continue
+                    if k == "done":
+                        pc["done"] = bool(v)
+                    elif isinstance(v, str):
+                        pc[k] = v.strip()[:200]
+                pc["updatedAt"] = now_iso()
+                save_json(DOSSIER_PATH, state["dossier"])
+                state["bundle"]["updatedAt"] = now_iso()
+            return self.send_json({"ok": True, "dossier": state["dossier"]})
+
         if path.startswith("/api/robot-photo/") and method == "POST":
             import base64
             parts = path.strip("/").split("/")
@@ -635,7 +698,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 import generate_playbook
                 with state_lock:
-                    b, cfg, sc = state["bundle"], dict(state["config"]), dict(state["scouting"])
+                    b, cfg, sc, dos = state["bundle"], dict(state["config"]), dict(state["scouting"]), dict(state["dossier"])
                 code = (qs.get("event") or "").strip().upper()
                 if not code or code == "ALL" or code not in b["events"]:
                     code = next((c for c in cfg["events"] if c in b["events"]), None)
@@ -645,7 +708,7 @@ class Handler(BaseHTTPRequestHandler):
                 team_num = int(team_str) if team_str.isdigit() else int(cfg.get("myTeam") or 38361)
                 fd, tmp = tempfile.mkstemp(suffix=".docx")
                 os.close(fd)
-                generate_playbook.build(b, cfg, sc, code, team_num, tmp)
+                generate_playbook.build(b, cfg, sc, code, team_num, tmp, dossier=dos)
                 with open(tmp, "rb") as f:
                     data = f.read()
                 os.remove(tmp)
@@ -685,10 +748,27 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 
+def _find_ssl_files(cert_arg, key_arg):
+    if cert_arg and key_arg and os.path.isfile(cert_arg) and os.path.isfile(key_arg):
+        return cert_arg, key_arg
+    if os.path.isdir(CERTS_DIR):
+        c1, k1 = os.path.join(CERTS_DIR, "fullchain.pem"), os.path.join(CERTS_DIR, "privkey.pem")
+        if os.path.isfile(c1) and os.path.isfile(k1):
+            return c1, k1
+        pems = sorted(glob.glob(os.path.join(CERTS_DIR, "*.pem")) + glob.glob(os.path.join(CERTS_DIR, "*.crt")))
+        keys = sorted(glob.glob(os.path.join(CERTS_DIR, "*.key")))
+        if pems and keys:
+            return pems[0], keys[0]
+    return None, None
+
+
 def main():
     ap = argparse.ArgumentParser(description="FTC live leaderboard (FTCScout API)")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8361)
+    ap.add_argument("--ssl-port", type=int, default=8443)
+    ap.add_argument("--ssl-cert", default="")
+    ap.add_argument("--ssl-key", default="")
     args = ap.parse_args()
 
     cfg = load_json(CONFIG_PATH, None)
@@ -703,9 +783,23 @@ def main():
     state["bundle"]["season"] = cfg["season"]
     state["scouting"] = load_json(SCOUT_PATH, {})
     state["dossier"] = load_json(DOSSIER_PATH, {"teams": {}})
+    state["picklist"] = load_json(PICKLIST_PATH, {})
     recompute_analysis(state["bundle"])
 
     threading.Thread(target=poller, daemon=True).start()
+
+    cert_file, key_file = _find_ssl_files(args.ssl_cert, args.ssl_key)
+    if cert_file and key_file:
+        try:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(certfile=cert_file, keyfile=key_file)
+            https_srv = ThreadingHTTPServer((args.host, args.ssl_port), Handler)
+            https_srv.socket = ctx.wrap_socket(https_srv.socket, server_side=True)
+            threading.Thread(target=https_srv.serve_forever, daemon=True).start()
+            print(f"FTC leaderboard HTTPS on https://127.0.0.1:{args.ssl_port}  (cert: {os.path.basename(cert_file)})")
+        except Exception as exc:
+            print(f"HTTPS startup skipped ({exc}); continuing with HTTP only.")
+
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"FTC leaderboard on http://127.0.0.1:{args.port}  (events: {', '.join(cfg['events'])})")
     srv.serve_forever()

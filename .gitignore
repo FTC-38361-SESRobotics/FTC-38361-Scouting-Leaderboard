@@ -5,6 +5,10 @@ __pycache__/
 Thumbs.db
 data/ftc_data.json
 data/scouting.json
+data/picklist.json
 data/server.log*
 data/server.pid
+certs/
+*.pem
+*.key
 *.docx

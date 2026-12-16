@@ -156,10 +156,34 @@ def _scout_hint(scouting, n):
         return ""
     last = es[-1]
     parts = [last.get(k) for k in ("intakeType", "role", "autoDesc", "notes") if last.get(k)]
-    return ("侦察：" + " / ".join(str(x)[:28] for x in parts[:2])) if parts else ""
+    return ("笔记：" + " / ".join(str(x)[:28] for x in parts[:2])) if parts else ""
 
 
-def _match_advice(bundle, scouting, my_num, partner, opps, win_prob):
+def _dossier_of(dossier, n):
+    if not dossier or n is None:
+        return None
+    return (dossier.get("teams") or {}).get(str(n))
+
+
+def _dossier_tags(dossier, n):
+    d = _dossier_of(dossier, n)
+    if not d:
+        return [], ""
+    pc = d.get("pitCheck") or {}
+    tags = []
+    for k in ("drivers", "turret", "autoAim", "flower", "autoBalls"):
+        if pc.get(k):
+            tags.append(pc[k])
+    if not tags:
+        for s in (d.get("specialties") or [])[:2]:
+            tags.append(str(s)[:22])
+    weak = (d.get("weaknesses") or "").strip()
+    if pc.get("note"):
+        weak = (pc["note"] + ("；" + weak if weak else ""))
+    return tags[:4], weak[:60]
+
+
+def _match_advice(bundle, scouting, my_num, partner, opps, win_prob, dossier=None):
     my_p = _power(bundle, my_num) or 35.0
     pt_p = _power(bundle, partner)
     pt_a = _an(bundle, partner)
@@ -200,6 +224,11 @@ def _match_advice(bundle, scouting, my_num, partner, opps, win_prob):
         talks.append(f"#{partner} 自动离墙率 {pt_r['leaveRate']*100:.0f}%，确认其是否稳定 Leave")
     if not talks:
         talks.append(f"与 #{partner} 对齐自动起手位与补球侧，确认终局 15 秒双车回区")
+    pt_tags, pt_weak = _dossier_tags(dossier, partner)
+    if pt_tags:
+        talks.append(f"#{partner} 特征：{' / '.join(pt_tags[:3])}")
+    if pt_weak and "暂" not in pt_weak[:4]:
+        talks.append(f"留意：{pt_weak[:42]}")
     sh = _scout_hint(scouting, partner)
     if sh:
         talks.append(sh)
@@ -210,24 +239,29 @@ def _match_advice(bundle, scouting, my_num, partner, opps, win_prob):
         oa = _an(bundle, o)
         oraw, odim = oa.get("raw") or {}, oa.get("dims") or {}
         op = _power(bundle, o)
+        otags, oweak = _dossier_tags(dossier, o)
         if op is not None and op >= 85:
-            watch.append(f"#{o} 顶级火力(OPR {_fmt(op)})，避让其冲刺线")
+            watch.append(f"#{o} 顶级火力(OPR {_fmt(op)})" + (f" [{'/'.join(otags[:2])}]" if otags else ""))
+        elif otags:
+            watch.append(f"#{o} [{'/'.join(otags[:2])}]")
         if (oraw.get("penaltyOpr") or 0) >= 6:
             watch.append(f"#{o} 易犯规(均{_fmt(oraw.get('penaltyOpr'))}分)")
         if (odim.get("defense") or 0) >= 75 and oraw.get("defenseN"):
             watch.append(f"#{o} 防守压制强，留绕行通道")
         if oraw.get("endParkRate") is not None and oraw["endParkRate"] < 0.5:
             watch.append(f"#{o} 常丢终局停车")
+        elif oweak and "暂" not in oweak[:4]:
+            watch.append(f"#{o} 短板：{oweak[:32]}")
         osh = _scout_hint(scouting, o)
         if osh:
             watch.append(f"#{o} {osh}")
     if not watch:
         watch.append("常规对抗，重点防止中场拥堵与无谓接触")
 
-    return role, role_color, rp_goal, exec_line, "；".join(talks), "；".join(watch[:3])
+    return role, role_color, rp_goal, exec_line, "；".join(talks[:4]), "；".join(watch[:4])
 
 
-def build(bundle, cfg, scouting, event_code, team_num, out_path):
+def build(bundle, cfg, scouting, event_code, team_num, out_path, dossier=None):
     season = cfg.get("season", 2026)
     ev_wrap = (bundle.get("events") or {}).get(event_code) or {}
     ev_info = ev_wrap.get("event") or {}
@@ -302,7 +336,7 @@ def build(bundle, cfg, scouting, event_code, team_num, out_path):
             my_sum = (_power(bundle, team_num) or 20) + (_power(bundle, partner) or 20 if partner else 0)
             op_sum = sum(_power(bundle, o) or 20 for o in opps)
             wp = 1 / (1 + math.exp(-(my_sum - op_sum) / 22))
-            role, rcol, rp_goal, exec_line, talk, watch = _match_advice(bundle, scouting, team_num, partner, opps, wp)
+            role, rcol, rp_goal, exec_line, talk, watch = _match_advice(bundle, scouting, team_num, partner, opps, wp, dossier=dossier)
             mlbl = f"Q{m['id']}" if m.get("tournamentLevel") == "Quals" else f"淘汰{m.get('series') or m['id']//1000}"
             tm_str = ""
             if m.get("scheduledStartTime"):
@@ -381,18 +415,26 @@ def build(bundle, cfg, scouting, event_code, team_num, out_path):
         nums = [t["teamNumber"] for t in (ev_wrap.get("teams") or []) if t["teamNumber"] != team_num]
         nums.sort(key=lambda n: -(_power(bundle, n) or -1))
         top_rows = []
-        for idx_n, n in enumerate(nums[:12]):
+        for idx_n, n in enumerate(nums[:14]):
             a = _an(bundle, n)
             raw, sm = a.get("raw") or {}, a.get("summary") or {}
             p = _power(bundle, n)
             park_s = f"{raw['endParkRate']*100:.0f}%" if raw.get("endParkRate") is not None else "—"
             pen_s = _fmt(raw.get("penaltyOpr"))
-            tips_s = "；".join(sm.get("tips") or [])[:48] or ("暂无本季数据，现场观察" if not a.get("n") else "发挥均衡，注意避让")
+            dtags, dweak = _dossier_tags(dossier, n)
+            bits = []
+            if dtags:
+                bits.append("[" + "/".join(dtags[:3]) + "]")
+            if dweak and "暂" not in dweak[:4]:
+                bits.append("短板：" + dweak[:36])
+            elif sm.get("tips"):
+                bits.append("；".join(sm.get("tips") or [])[:42])
+            tips_s = " ".join(bits) or ("暂无本季数据，12/20 早上先逛 Pit 侦察" if not a.get("n") else "发挥均衡，注意避让")
             org = _org(bundle, n)
             nm_cell = _name(bundle, n)[:16] + (f"\n{org[:20]}" if org else "")
             top_rows.append([str(idx_n + 1), f"#{n}", nm_cell, _fmt(p), _fmt(raw.get("autoOpr")), park_s, pen_s, tips_s])
-        _table(doc, ["序", "队号", "队名 / 学校机构", "OPR", "Auto", "终局停车", "场均罚分", "同盟 / 对抗要点"],
-               [0.8, 1.3, 3.6, 1.2, 1.1, 1.4, 1.3, 7.9], top_rows, aligns="cclrrrcl")
+        _table(doc, ["序", "队号", "队名 / 学校机构", "OPR", "Auto", "终局停车", "场均罚分", "深度侦察特征 / 关键短板"],
+               [0.8, 1.3, 3.5, 1.2, 1.1, 1.4, 1.3, 8.0], top_rows, aligns="cclrrrcl")
 
         _heading(doc, "二、现场 6 场空白作战速记表（纸质赛程到手直接填）")
         blank = [[f"第 {i} 场", "", "", "", "", "", ""] for i in range(1, 7)]
