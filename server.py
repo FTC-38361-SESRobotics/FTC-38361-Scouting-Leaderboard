@@ -788,7 +788,7 @@ def main():
 
     threading.Thread(target=poller, daemon=True).start()
 
-    cert_file, key_file = _find_ssl_files(args.ssl_cert, args.ssl_key)
+    cert_file, key_file = _find_ssl_files(args.ssl_cert, args.ssl_key) if args.ssl_port > 0 else (None, None)
     if cert_file and key_file:
         try:
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

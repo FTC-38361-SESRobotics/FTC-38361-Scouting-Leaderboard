@@ -59,7 +59,7 @@ def main():
         try:
             with open(LOG_FILE, "a", encoding="utf-8") as logf:
                 proc = subprocess.Popen(
-                    [PYTHON_EXE, os.path.join(BASE_DIR, "server.py"), "--host", HOST, "--port", str(PORT)],
+                    [PYTHON_EXE, os.path.join(BASE_DIR, "server.py"), "--host", HOST, "--port", str(PORT), "--ssl-port", "0"],
                     cwd=BASE_DIR,
                     stdout=logf,
                     stderr=subprocess.STDOUT,
