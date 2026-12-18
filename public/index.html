@@ -337,7 +337,7 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:20px}
         <span class="pill" id="syncPill" title=""><span class="dot" id="syncDot"></span><span id="syncText">连接中…</span></span>
         <button class="btn btn-glass" id="refreshBtn" onclick="triggerRefresh()">刷新</button>
         <button class="btn btn-glass" onclick="downloadPlaybook()" title="按当前赛事和己方队伍实时生成简洁版 Word 作战清单">作战清单</button>
-        <a class="btn btn-glass" href="/api/download/word" onclick="toast('正在生成完整榜单 Word…')">完整榜单</a>
+        <a class="btn btn-glass" href="api/download/word" onclick="event.preventDefault();toast('正在生成完整榜单 Word…');location.href=apiUrl('/api/download/word')">完整榜单</a>
         <button class="btn btn-glass" onclick="toggleTheme()" id="themeBtn">浅色</button>
       </div>
     </div>
@@ -436,6 +436,9 @@ let treeFilter={partner:true,opponent:true,co:true};
 let cache={}, remoteTeams={};
 
 const $=id=>document.getElementById(id);
+const BASE_PATH=location.pathname.replace(/\/+$/,"").endsWith("/ftc")?"/ftc":location.pathname.startsWith("/ftc/")?"/ftc":"";
+const apiUrl=p=>BASE_PATH+p;
+const mediaUrl=u=>(u&&u.startsWith("/")?BASE_PATH+u:(u||""));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(v,d=1)=>(v===null||v===undefined||isNaN(v))?"—":Number(v).toFixed(d);
 const debounce=(fn,ms)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>fn(...a),ms);};};
@@ -521,7 +524,7 @@ function relations(n){
 
 async function loadData(force){
   try{
-    const r=await fetch("/api/data"+(lastUpdated&&!force?"?since="+encodeURIComponent(lastUpdated):""),{cache:"no-store"});
+    const r=await fetch(apiUrl("/api/data")+(lastUpdated&&!force?"?since="+encodeURIComponent(lastUpdated):""),{cache:"no-store"});
     const j=await r.json();serverState=j;CFG=j.config;
     if(myTeam==null)myTeam=Number(localStorage.getItem("ftc_my")||CFG.myTeam||0);
     updateSyncPill();
@@ -542,7 +545,7 @@ function updateSyncPill(){
 }
 async function triggerRefresh(){
   const b=$("refreshBtn");b.disabled=true;b.textContent="同步中…";
-  try{const r=await fetch("/api/refresh?full=1",{method:"POST"});const j=await r.json();
+  try{const r=await fetch(apiUrl("/api/refresh?full=1"),{method:"POST"});const j=await r.json();
     if(r.ok){toast("已从 FTCScout 同步最新数据");await loadData(true);}else toast(j.message||"刷新失败");
   }catch(e){toast("刷新失败");}
   b.disabled=false;b.textContent="刷新";
@@ -735,7 +738,7 @@ function openMatchCard(code,matchId){
     const weak=dos?.weaknesses||"";
     return `<div class="mc-team ${n===myTeam?'me':''}">
       <div class="mc-top">
-        ${ph?`<img class="mc-thumb" src="${esc(ph.url)}" alt="#${n}" onclick="openLightbox('${esc(ph.url)}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">暂无实拍</div>`}
+        ${ph?`<img class="mc-thumb" src="${esc(mediaUrl(ph.url))}" alt="#${n}" onclick="openLightbox('${esc(mediaUrl(ph.url))}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">暂无实拍</div>`}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
             <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${teamBadge(n)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</b></div>
@@ -895,7 +898,7 @@ function renderPit(el){
     const dos=dossierOf(n),pc=pitOf(n),ph=dos?.photos?.[0];
     return `<div class="pit-card ${pc.done?'done':''}">
       <div class="mc-top">
-        ${ph?`<img class="mc-thumb" src="${esc(ph.url)}" alt="#${n}" onclick="openLightbox('${esc(ph.url)}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">缺照片</div>`}
+        ${ph?`<img class="mc-thumb" src="${esc(mediaUrl(ph.url))}" alt="#${n}" onclick="openLightbox('${esc(mediaUrl(ph.url))}','${esc(ph.caption||'')}')">`:`<div class="mc-thumb none">缺照片</div>`}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
             <div style="display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer" onclick="openTeam(${n})">${teamBadge(n)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tname(n))}</b></div>
@@ -965,7 +968,7 @@ async function openTeam(n,fromNav){
   if(!team(n).info){
     $("dNum").textContent="#"+n;$("dName").textContent="加载中…";$("dMeta").textContent="正在从 FTCScout 获取";$("dLoc").textContent="";$("dTabs").innerHTML="";
     $("dBody").innerHTML=`<div class="sk" style="height:70px"></div><div class="sk"></div>`;
-    try{const r=await fetch(`/api/team/${n}?live=1`);const j=await r.json();if(!r.ok)throw new Error(j.error||"未找到");remoteTeams[String(n)]=j.team;cache={};}
+    try{const r=await fetch(apiUrl(`/api/team/${n}?live=1`));const j=await r.json();if(!r.ok)throw new Error(j.error||"未找到");remoteTeams[String(n)]=j.team;cache={};}
     catch(e){$("dBody").innerHTML=`<div class="empty">${esc(e.message)}</div>`;$("dMeta").textContent="";return;}
     if(curTeam!==n)return;
   }
@@ -1031,7 +1034,7 @@ function drawerOverview(n){
 function dossierSection(n){
   const dos=dossierOf(n);
   const photos=dos?.photos||[];
-  const photoHtml=photos.length?`<div class="photo-grid">${photos.map(p=>`<div class="photo-card"><img src="${esc(p.url)}" alt="${esc(p.caption||'')}" onclick="openLightbox('${esc(p.url)}','${esc(p.caption||'')}')"><div class="photo-cap"><span>${p.season?`<b>${esc(p.season)}</b> · `:""}${esc(p.caption||"机器实拍")}</span>${p.uploaded?`<button class="btn btn-ghost btn-sm" onclick="delRobotPhoto(${n},'${esc(p.url)}')">删</button>`:""}</div></div>`).join("")}</div>`
+  const photoHtml=photos.length?`<div class="photo-grid">${photos.map(p=>`<div class="photo-card"><img src="${esc(mediaUrl(p.url))}" alt="${esc(p.caption||'')}" onclick="openLightbox('${esc(mediaUrl(p.url))}','${esc(p.caption||'')}')"><div class="photo-cap"><span>${p.season?`<b>${esc(p.season)}</b> · `:""}${esc(p.caption||"机器实拍")}</span>${p.uploaded?`<button class="btn btn-ghost btn-sm" onclick="delRobotPhoto(${n},'${esc(p.url)}')">删</button>`:""}</div></div>`).join("")}</div>`
     :`<div class="tsub" style="margin-bottom:8px">暂未收录实车照片 — 比赛日维修区拍照后点右上角「上传机器照片」即可添加到这里。</div>`;
   let body="";
   if(dos){
@@ -1197,7 +1200,7 @@ function drawerScout(n){
 function setStar(btn,v){const box=btn.parentElement;box.dataset.v=box.dataset.v==v?0:v;[...box.children].forEach((b,i)=>{const on=i<box.dataset.v;b.style.background=on?"var(--primary)":"var(--surface)";b.style.borderColor=on?"var(--primary)":"var(--border)";b.style.color=on?"#fff":"var(--muted)";});}
 async function postScout(url,body){
   const h={"Content-Type":"application/json"},tk=localStorage.getItem("ftc_scout_token");if(tk)h["X-Scout-Token"]=tk;
-  let r=await fetch(url,{method:"POST",headers:h,body:body?JSON.stringify(body):undefined});
+  let r=await fetch(apiUrl(url),{method:"POST",headers:h,body:body?JSON.stringify(body):undefined});
   if(r.status===403){const t=prompt("请输入队内侦察口令：");if(!t)throw new Error("需要口令");localStorage.setItem("ftc_scout_token",t);return postScout(url,body);}
   const j=await r.json();if(!r.ok)throw new Error(j.message||"保存失败");return j;
 }
@@ -1232,7 +1235,7 @@ function clearCompare(){compare=[];localStorage.setItem("ftc_cmp","[]");renderTr
 function renderTray(){$("tray").classList.toggle("show",compare.length>0);$("trayChips").innerHTML=compare.map((n,i)=>`<span class="tray-chip" style="background:${PALETTE[i]}" onclick="openTeam(${n})">#${n}<button onclick="event.stopPropagation();toggleCompare(${n})">×</button></span>`).join("");}
 async function openCompare(){if(compare.length<2){toast("请至少选择 2 支队伍");return;}
   const miss=compare.filter(n=>!team(n).info);
-  if(miss.length){$("cmpBody").innerHTML=`<div class="sk" style="height:120px"></div>`;$("cmpModal").classList.add("open");await Promise.all(miss.map(n=>fetch(`/api/team/${n}?live=1`).then(r=>r.json()).then(j=>{if(j.team)remoteTeams[String(n)]=j.team;}).catch(()=>{})));}
+  if(miss.length){$("cmpBody").innerHTML=`<div class="sk" style="height:120px"></div>`;$("cmpModal").classList.add("open");await Promise.all(miss.map(n=>fetch(apiUrl(`/api/team/${n}?live=1`)).then(r=>r.json()).then(j=>{if(j.team)remoteTeams[String(n)]=j.team;}).catch(()=>{})));}
   $("cmpBody").innerHTML=compareHTML(compare,false);$("cmpModal").classList.add("open");}
 function closeCompare(){$("cmpModal").classList.remove("open");}
 function copyCompareLink(){navigator.clipboard?.writeText(location.origin+location.pathname+"#compare="+compare.join(","));toast("已复制对比链接");}
@@ -1319,14 +1322,14 @@ function closeAddEvent(){$("evModal").classList.remove("open");}
 const searchEvents=debounce(async()=>{
   const q=$("evSearch").value.trim(),el=$("evRes");if(q.length<2){el.innerHTML="";return;}
   el.innerHTML=`<div class="sk"></div><div class="sk"></div>`;
-  try{const r=await fetch("/api/search/events?q="+encodeURIComponent(q)),j=await r.json(),res=j.results||[];
+  try{const r=await fetch(apiUrl("/api/search/events?q=")+encodeURIComponent(q)),j=await r.json(),res=j.results||[];
     el.innerHTML=res.length?res.map(e=>{const added=(CFG.events||[]).includes(e.code);return `<div class="evrow ${added?'added':''}" ${added?"":`onclick="addEvent('${e.code}')"`}><div style="flex:1;min-width:0"><div style="font-weight:700">${esc(e.name)}</div><div class="tsub">${e.code} · ${(e.start||"").slice(0,10)} · ${esc(e.city||"")} ${esc(e.venue||"")}</div></div>${added?'<span class="sbadge sb-done">已追踪</span>':'<span class="btn btn-primary btn-sm">+ 追踪</span>'}</div>`;}).join(""):`<div class="empty">没有找到匹配的 ${S()} 赛季赛事</div>`;
   }catch(e){el.innerHTML=`<div class="empty">搜索失败</div>`;}
 },300);
 $("evSearch").addEventListener("input",searchEvents);
 async function addEvent(code){
   toast(`正在添加 ${code}…`);
-  try{const r=await fetch("/api/events/add?code="+code,{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.message);
+  try{const r=await fetch(apiUrl("/api/events/add?code=")+code,{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.message);
     toast(j.message);closeAddEvent();closeTeam();CFG.events.includes(code)||CFG.events.push(code);
     ev=code;localStorage.setItem("ftc_ev",code);
     for(let i=0;i<40;i++){await new Promise(s=>setTimeout(s,1500));await loadData(true);if(E(code).event&&!serverState.refreshing)break;}
@@ -1335,7 +1338,7 @@ async function addEvent(code){
 }
 async function removeEvent(code){
   if(!confirm(`不再追踪 ${evName(code)}？`))return;
-  await fetch("/api/events/remove?code="+code,{method:"POST"});if(ev===code)ev=null;toast(`已移除 ${code}`);await loadData(true);
+  await fetch(apiUrl("/api/events/remove?code=")+code,{method:"POST"});if(ev===code)ev=null;toast(`已移除 ${code}`);await loadData(true);
 }
 
 /* Search */
@@ -1343,7 +1346,7 @@ let sgIdx=-1,sgItems=[],remoteRes=[],remoteQ="";
 function localSearch(q){q=q.trim().toLowerCase();if(!q)return[];
   return allNums().map(n=>{const i=info(n),hay=`${n} ${i.name||""} ${i.city||""} ${i.state||""} ${i.schoolName||""} ${(i.sponsors||[]).join(" ")}`.toLowerCase();let s=0;if(String(n)===q)s=100;else if(String(n).startsWith(q))s=80;else if((i.name||"").toLowerCase().startsWith(q))s=60;else if(hay.includes(q))s=40;return{n,s};})
   .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||((power(b.n)??-1)-(power(a.n)??-1))).slice(0,7).map(x=>x.n);}
-const fetchRemote=debounce(async q=>{if(q.length<2)return;try{const r=await fetch("/api/search/teams?q="+encodeURIComponent(q)),j=await r.json();if($("gSearch").value.trim()===q){remoteRes=(j.results||[]).filter(t=>!allNums().includes(t.number)).slice(0,8);remoteQ=q;renderSuggest();}}catch(e){}},350);
+const fetchRemote=debounce(async q=>{if(q.length<2)return;try{const r=await fetch(apiUrl("/api/search/teams?q=")+encodeURIComponent(q)),j=await r.json();if($("gSearch").value.trim()===q){remoteRes=(j.results||[]).filter(t=>!allNums().includes(t.number)).slice(0,8);remoteQ=q;renderSuggest();}}catch(e){}},350);
 function renderSuggest(){
   const q=$("gSearch").value.trim(),el=$("suggest");if(!q){el.classList.remove("open");return;}
   const loc=localSearch(q),rem=remoteQ===q?remoteRes:[];sgItems=[...loc,...rem.map(t=>t.number)];
@@ -1368,16 +1371,16 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"&&!typing&&curTeam&&navStack.length)navBack();
 });
 
-function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch("/api/config/myteam?team="+n,{method:"POST"});toast(`已将 #${n} 设为己方队伍`);renderAll();if(curTeam)renderDrawer();}
+function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch(apiUrl("/api/config/myteam?team=")+n,{method:"POST"});toast(`已将 #${n} 设为己方队伍`);renderAll();if(curTeam)renderDrawer();}
 function downloadPlaybook(){
   const code=(ev&&ev!=="ALL")?ev:(codes()[0]||"");
   if(!code){toast("请先追踪至少一场赛事");return;}
   const t=myTeam||CFG?.myTeam||38361;
   toast(`正在生成 #${t} 在 ${code} 的简洁作战清单…`);
-  location.href=`/api/download/playbook?event=${encodeURIComponent(code)}&team=${t}`;
+  location.href=apiUrl(`/api/download/playbook?event=${encodeURIComponent(code)}&team=${t}`);
 }
 async function refreshTeam(){if(!curTeam)return;toast("正在刷新 #"+curTeam+"…");
-  try{const r=await fetch(`/api/team/${curTeam}?live=1`),j=await r.json();if(!j.team)throw 0;if(D.teams[String(curTeam)])D.teams[String(curTeam)]=j.team;else remoteTeams[String(curTeam)]=j.team;cache={};renderDrawer();renderContent();toast("已更新 #"+curTeam);}catch(e){toast("刷新失败");}}
+  try{const r=await fetch(apiUrl(`/api/team/${curTeam}?live=1`)),j=await r.json();if(!j.team)throw 0;if(D.teams[String(curTeam)])D.teams[String(curTeam)]=j.team;else remoteTeams[String(curTeam)]=j.team;cache={};renderDrawer();renderContent();toast("已更新 #"+curTeam);}catch(e){toast("刷新失败");}}
 function toggleTheme(){const d=document.body.classList.toggle("dark");localStorage.setItem("ftc_theme",d?"dark":"light");$("themeBtn").textContent=d?"浅色":"深色";}
 if(localStorage.getItem("ftc_theme")==="dark"||(!localStorage.getItem("ftc_theme")&&matchMedia("(prefers-color-scheme: dark)").matches)){document.body.classList.add("dark");$("themeBtn").textContent="浅色";}else{$("themeBtn").textContent="深色";}
 loadData(true);
