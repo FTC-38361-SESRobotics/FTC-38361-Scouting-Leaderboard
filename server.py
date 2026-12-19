@@ -157,9 +157,10 @@ def event_status(wrap):
         end = dt.date.fromisoformat((ev.get("end") or ev.get("start", ""))[:10])
     except ValueError:
         start = end = None
-    if ev.get("finished") or (wrap.get("awards") and matches and played == len(matches)):
+    all_played = bool(matches) and played == len(matches)
+    if (wrap.get("awards") and all_played) or (end and end < today):
         status = "finished"
-    elif end and end < today:
+    elif ev.get("finished") and (all_played or (end and end < today)):
         status = "finished"
     elif played > 0 or ev.get("started") or (start and start <= today <= end):
         status = "live"
