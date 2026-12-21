@@ -1,3 +1,7 @@
+Set fso = CreateObject("Scripting.FileSystemObject")
 Set WshShell = CreateObject("WScript.Shell")
-WshShell.CurrentDirectory = "D:\Code\ftc-leaderboard"
-WshShell.Run """C:\Users\User\AppData\Local\Programs\Python\Python311\pythonw.exe"" ""D:\Code\ftc-leaderboard\watchdog.py""", 0, False
+baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
+WshShell.CurrentDirectory = baseDir
+pyw = baseDir & "\.venv\Scripts\pythonw.exe"
+If Not fso.FileExists(pyw) Then pyw = "pythonw.exe"
+WshShell.Run """" & pyw & """ """ & baseDir & "\watchdog.py""", 0, False

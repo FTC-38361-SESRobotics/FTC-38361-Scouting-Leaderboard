@@ -1,6 +1,6 @@
 # Optional systemd template for OpenFRP (frpc) on Ubuntu
 # 1. Replace /usr/local/bin/frpc and the -u/-p arguments with your own OpenFRP Linux launch command
-#    (copy it from OpenFRP Web Console -> 隧道列表 -> #1244604 -> 获取启动命令).
+#    (copy it from OpenFRP Web Console -> 隧道列表 -> #YOUR_TUNNEL_ID -> 获取启动命令).
 # 2. Install:
 #      sudo cp deploy/openfrp.service.example /etc/systemd/system/openfrp-ftc.service
 #      sudo nano /etc/systemd/system/openfrp-ftc.service
@@ -8,13 +8,13 @@
 #      sudo systemctl enable --now openfrp-ftc
 
 [Unit]
-Description=OpenFRP Tunnel for FTC 38361 Leaderboard (#1244604)
+Description=OpenFRP Tunnel for FTC 38361 Leaderboard (#YOUR_TUNNEL_ID)
 After=network-online.target ftc-leaderboard.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/frpc -u YOUR_OPENFRP_TOKEN -p 1244604
+ExecStart=/usr/local/bin/frpc -u YOUR_OPENFRP_TOKEN -p YOUR_TUNNEL_ID
 Restart=always
 RestartSec=10
 

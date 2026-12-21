@@ -12,3 +12,7 @@ certs/
 *.pem
 *.key
 *.docx
+.venv/
+venv/
+data/replays/
+launch_all.bat

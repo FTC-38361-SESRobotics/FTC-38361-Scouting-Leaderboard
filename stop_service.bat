@@ -1,5 +1,5 @@
 @echo off
-set PIDFILE=D:\Code\ftc-leaderboard\data\server.pid
+set "PIDFILE=%~dp0data\server.pid"
 if not exist "%PIDFILE%" (
   echo No running PID file found.
   exit /b 0

@@ -54,7 +54,7 @@ if curl -fsS http://127.0.0.1:8361/api/data >/dev/null; then
   echo "==> OK! Service is live on http://127.0.0.1:8361"
   echo "    Check status:  sudo systemctl status ${SERVICE_NAME}"
   echo "    Follow logs:   journalctl -u ${SERVICE_NAME} -f"
-  echo "    Next step:     Stop OpenFRP tunnel #1244604 on Windows, then start it on this Ubuntu host."
+  echo "    Next step:     Configure and start your own OpenFRP tunnel if public access is needed."
 else
   echo "!! Service did not respond on 127.0.0.1:8361 yet. Inspect logs:"
   echo "   journalctl -u ${SERVICE_NAME} -n 50 --no-pager"

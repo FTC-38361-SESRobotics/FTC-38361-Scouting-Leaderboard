@@ -7,7 +7,7 @@
       "driverMode": "传闻单人操控（待 12/20 现场核实）",
       "aiming": "360° 无绕线旋转炮台 + 动态目标跟踪自动瞄准",
       "hardware": "轻量化裸电机底盘（两级同步带减速，理论 461 RPM）；固定双飞轮 + 360° 旋转反弹挡板（解决线束缠绕）；模块化自制飞轮；自研硅胶滚轮吸球；整机 10.2 kg（41×35×40 cm）；吸取/发射标称 0.2 秒/组。",
-      "autoNotes": "CNSHQ2 实测自动 Hive 均值 1.28 次翻转，离墙 100%，自动停车 91%，使用 PedroPathing。",
+      "autoNotes": "CNCHQ2 Q24 1080p高帧Auto+官方API: Q24[红]: 远端协同翻红Hive#1→稳停红左墙(红auto=36, 双3/5/5满分)。",
       "specialties": [
         "OPR 135.0 全场第 1",
         "CNSHQ2 亚军 + 启迪二",
@@ -18,6 +18,12 @@
       "tactics": "【同盟】无条件让出主自动起手位和主吸球通道，我方稳拿 13 分离墙停车+帮忙清散球/递球，全力配合冲 7 Tips 满 RP。【对手】不与其拼速度，防其 360° 炮台随时出球，我方保零犯规 + Swarm RP。",
       "rumors": "队内情报称其采用单人操控+自瞄，建议 12/20 维修区核实手柄分工与实车自瞄稳定性。",
       "photos": [
+        {
+          "url": "/robots/19705_1797732641.jpg",
+          "caption": "12/20 长沙#2 Q1 直播实拍：后方黑红车架+顶部360°倾斜炮台(VESPA)",
+          "season": "2026-27",
+          "uploaded": true
+        },
         {
           "url": "/robots/19705_2027.png",
           "caption": "2026–2027 BIOBUZZ 机器人 VESPA（来源：wxyz19705.xyz）",
@@ -42,7 +48,15 @@
           "label": "B站 FTC_19705_WXYZ",
           "url": "https://space.bilibili.com/399833418"
         }
-      ]
+      ],
+      "pitCheck": {
+        "turret": "有炮台",
+        "autoAim": "有自瞄",
+        "flower": "不打",
+        "note": "⚠️重大发现：Q-1手动30中20(66.7%)；Q-7自动未动且手动仅22中11(50%)，开局0-2状态远不如预期稳定！",
+        "updatedAt": "2026-12-20T11:39:23+08:00",
+        "done": true
+      }
     },
     "16095": {
       "robotName": "Fat Dragon (人大附中)",
@@ -80,7 +94,7 @@
       "driverMode": "双人操控（公开代码实证：gamepad1 + gamepad2）",
       "aiming": "电机驱动编码器闭环转塔（DcMotorEx，容差 0.75°）+ Pinpoint 里程计 + 行进间速度补偿动态自瞄 (VelocityTeleOp)",
       "hardware": "四轮底盘 + 双飞轮 (lshoot/rshoot) + 电机转塔 (turret) + 可调俯仰板 (panel) + 吸球/双挡板 (gate/block_gate) + 左右花朵挡板 (leftflowergate/rightflowergate)。",
-      "autoNotes": "使用 PedroPathing，代码含多套左右侧自动路径（RED_LEFT_0/1/CORNER/Q30、RED_RIGHT_0/1/2/3/Q16）；CNHAQ2 离墙 100%、自动停车 88%。",
+      "autoNotes": "CNCHQ2 Q34 1080p高帧Auto+官方API: Q34[红]: 协同翻红Hive#1→稳停红左壁(红auto=33: L=3/0, AP=5/5)。",
       "specialties": [
         "CNHAQ2 排名第 2 + 启迪二（OPR 110.2）",
         "带速度补偿的移动转塔自瞄",
@@ -89,7 +103,44 @@
       "weaknesses": "终局停车率仅 38%（第 7 百分位！常为了多射一轮放弃回区）；场均罚分高达 9.5（第 16 百分位）。",
       "tactics": "【同盟】极其关键：赛前必须和他们敲定最后 15 秒务必回区停车，否则极易丢 Swarm RP；同时提醒控制碰撞犯规。【对手】他们火力很猛但容易送罚分和丢终局停车，我方守住零犯规 + Swarm RP 有机会咬住排位分。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/19682_1797731123.jpg",
+          "caption": "长焦同框(P1)：19682与27650正面同框尺寸与底盘结构对比",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19682_1797731120.jpg",
+          "caption": "长焦特写(P1)：全镂空CNC底盘+黄滚子麦轮+高精密闭环旋转炮台与走线软管",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19682_1797730865.jpg",
+          "caption": "12/20 P1 备战区实拍：19682与29186并排对比（可见体量与转塔差异）",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19682_1797730864.jpg",
+          "caption": "12/20 P1 赛场实拍：蓝色可翻折挡板与全黑麦轮底盘",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19682_1797730862.jpg",
+          "caption": "12/20 P1 场上近景：中置黑色电机转塔与顶部可调俯仰挡板",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19682_1797730281.jpg",
+          "caption": "12/20 长沙#2 P1 场上实拍：电机闭环转塔+前/侧可翻折蓝色护板+双人操控",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "19682 2026–27 公开代码 (PP_19682_26_27)",
@@ -99,14 +150,22 @@
           "label": "B站 FTC19682官方账号",
           "url": "https://space.bilibili.com/3546694377540459"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "P1实证：双人操控、转塔追踪顺滑、带蓝色翻折护板；但P1终局仍未回区停车（印证38%停车弱点），同盟务必提前叮嘱！",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "drivers": "双人",
+        "turret": "有炮台",
+        "autoAim": "有自瞄"
+      }
     },
     "19660": {
       "robotName": "Sigma (上海诺德安达 NACIS)",
       "driverMode": "待 12/20 现场核实",
       "aiming": "待 12/20 现场核实（往季以高精度顶旋发射/炮台与轻量化设计著称）",
       "hardware": "2026 赛季尚未完赛，但该队以自制碳纤维极轻量化加工、高集成 PTO/炮台机构闻名国际 FTC 社区，曾多次登上 YouTube FIRST Updates Now (FUN) 与 FTC Robots Revealed 专题拆解。",
-      "autoNotes": "2026 暂无数据；2025 赛季 OPR 高达 201.0（全场历史第 1），同校兄弟队 22404 / 22406 本季均在 100 OPR 左右。",
+      "autoNotes": "CNCHQ2 Q35 1080p高帧Auto+官方API: Q35[红]: 15:13:00-12s极速连翻2 Hive(40分!)→auto=43(L=0/3, AP=0/0)。",
       "specialties": [
         "2025 赛季 OPR 201.0（全场历史最高）",
         "多次登上国际 FTC Robots Revealed 专题",
@@ -116,6 +175,12 @@
       "tactics": "【侦察重点】12/20 开赛前务必第一时间去维修区拍实车照并看前两场资格赛，确认其本季炮台、自动和终局停车稳定性；切勿因暂无 2026 OPR 而低估！",
       "rumors": "",
       "photos": [
+        {
+          "url": "/robots/19660_1797731931.jpg",
+          "caption": "12/20 长沙#2 P6 首秀实拍：超低重心黑碳板高速底盘+顶置小转塔（手速极快，自动暂不稳）",
+          "season": "2026-27",
+          "uploaded": true
+        },
         {
           "url": "/robots/19660_2026_decode.jpg",
           "caption": "19660 Sigma 2025–2026 DECODE 实机（Lifting PTO 架构，FUN Robotics Network 实拍）",
@@ -144,7 +209,12 @@
           "label": "YouTube DECODE 实机解析",
           "url": "https://www.youtube.com/shorts/qqovSjvvPsU"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "P6首秀曝光！超矮超快碳板+顶置旋转炮台，手动火力极猛带队156分(7 Tips)；但自动疑似视觉未识别全程静止！Q-28趁自动抢先手+零犯规有机会赢！",
+        "done": true,
+        "updatedAt": "2026-12-20T09:58:51+08:00"
+      }
     },
     "25720": {
       "robotName": "Fatal Nemesis (上海哈罗国际学校)",
@@ -193,20 +263,33 @@
       "weaknesses": "CNSHQ4 终局停车率 64%（Q5 等场次出现过终局未回区丢 Swarm RP 的情况）。",
       "tactics": "【同盟】让出主自动位，同时赛前提醒终局 15 秒一起回区。【对手】我们在上海 #4 已交手过，开局避开其自动路径，盯住终局停车抢 RP。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/19602_1797731931.jpg",
+          "caption": "12/20 长沙#2 P6 实战实拍：高速紧凑360°炮台，54射48中(88.9%)轰出183分",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 19602 档案",
           "url": "https://ftcscout.org/teams/19602"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "Q-1自动16中15(93.8%)+手动46中40(87%)轰245分；Q-10手动25中21(84%)，综合86%+全场第一射术",
+        "done": true,
+        "updatedAt": "2026-12-20T11:39:23+08:00",
+        "flower": "不打"
+      }
     },
     "22404": {
       "robotName": "Delta (上海诺德安达 NACIS)",
       "driverMode": "待 12/20 现场核实",
       "aiming": "稳定高循环 Hive 发射（CNSHQ2 排名第 3，OPR 100.6）",
       "hardware": "上海诺德安达系强队（与 19660 Sigma、22406 同校系）；CNSHQ2 实测手动 3.66 次翻转/场、自动 0.80 次、最高 229 分，获持续奖第 2 名。",
-      "autoNotes": "CNSHQ2 自动离墙 90%、自动停车 90%，开局稳健。",
+      "autoNotes": "CNCHQ2 Q35 1080p高帧Auto+官方API: Q35[蓝]: 协同翻蓝2 Hive(auto=56, 双3/5/5满分!)。",
       "specialties": [
         "OPR 破百（100.6）",
         "CNSHQ2 资格赛第 3 名",
@@ -216,20 +299,38 @@
       "weaknesses": "CNSHQ2 终局停车率 60%（略偏低）。",
       "tactics": "【同盟】标准 T1 强援，做好辅助喂球并提醒终局停车即可稳拿高分。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/22404_1797736026.jpg",
+          "caption": "12/20 长沙#2 Q8 直播正拍：22404 Delta 竖直黄球传送通道清晰",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/22404_1797732641.jpg",
+          "caption": "12/20 长沙#2 Q1 直播截取：银黑开放框架+竖直传送带+黄侧板",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 22404 档案",
           "url": "https://ftcscout.org/teams/22404"
         }
-      ]
+      ],
+      "pitCheck": {
+        "flower": "不打",
+        "note": "Q1红227:离墙+自动停+终局停,全队自动1Tip+手动8Tip(已补拍机身照)",
+        "updatedAt": "2026-12-20T10:42:58+08:00"
+      }
     },
     "37691": {
       "robotName": "星萃 ASTRA (上海文来中学)",
       "driverMode": "待 12/20 现场核实",
       "aiming": "手动高效率循环发射（2026 新秀最大黑马）",
       "hardware": "虽为 2026 新秀队，但已连续参加 CNSHQ1（启迪奖第 1 名，OPR 78.8）与 CNSHQ2（资格赛第 2 名，OPR 94.6），迭代速度极快，手动 3.52 次翻转/场且几乎零犯规。",
-      "autoNotes": "12 场样本离墙 93%，自动 Hive 仅 0.39 次（主要火力在手动阶段），自动/终局停车均 67%。",
+      "autoNotes": "CNCHQ2 Q34 1080p高帧Auto+官方API: Q34[红]: 前景左蓝紫底盘→15:06:44-47s前出中线翻红Hive#1→56-59s左扫回红壁→07:08-14稳停左红壁(红auto=33: L=3/0, AP=5/5)。",
       "specialties": [
         "CNSHQ1 启迪一 + CNSHQ2 第 2 名",
         "2026 新秀 OPR 94.6",
@@ -238,13 +339,33 @@
       "weaknesses": "自动阶段得分偏低（Auto OPR 20.4），停车率 67% 有提升空间。",
       "tactics": "【同盟】手动火力很猛，我方自动如果跑稳可以补足联盟前 30 秒分差，赛前约好终局回区。【对手】注意其手动连续输出能力极强，千万别当普通新秀轻视！",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/37691_1797730862.jpg",
+          "caption": "12/20 细节视角：顶部双电机大绿飞轮与前置白色星形轮吸球机构",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/37691_1797728326.jpg",
+          "caption": "12/20 长沙#2 现场实拍：深蓝半透明机身+紫色前挡杆+白色星形轮/硅胶管吸球+顶部双电机大绿飞轮",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 37691 档案",
           "url": "https://ftcscout.org/teams/37691"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "上海文来OPR 94.6强队：深蓝全包机身紧凑耐撞，双goBILDA电机驱动大绿飞轮+星形轮强力吸球，下午选盟重点目标",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "turret": "无炮台",
+        "flower": "不打"
+      }
     },
     "19603": {
       "robotName": "VERDE (上海市民办平和学校)",
@@ -276,14 +397,51 @@
       "driverMode": "待 12/20 现场核实",
       "aiming": "待 12/20 首秀观察",
       "hardware": "南京二十九中老牌战队（2021 级），2025 赛季 OPR 125.2，与 19608 同校。",
-      "autoNotes": "2026 暂无已完赛数据，长沙站为本季首战。",
+      "autoNotes": "CNCHQ2 Q30 1080p高帧Auto+官方API: Q30[红]: 前景中左→14:38:56射翻红Hive#1→14:39:03.5左扫红壁→15.5-26s稳停左红壁(双3/5/5)。",
       "specialties": [
         "2025 OPR 125.2 老牌强队"
       ],
       "weaknesses": "本季首战车况未知。",
       "tactics": "开赛上午优先侦察其自动和射速，更新到侦察笔记。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/19612_1797731127.jpg",
+          "caption": "长焦近景(P1)：19612转塔飞轮与27650联手进攻同框",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19612_1797731124.jpg",
+          "caption": "长焦正面(P1)：前吸球口吃球瞬间+顶置紧凑双飞轮转塔特写",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19612_1797731121.jpg",
+          "caption": "长焦实拍(P1)：低重心黑碳板麦轮底盘+蓝角护块+银色配重飞轮360°自瞄炮台",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19612_1797730864.jpg",
+          "caption": "12/20 P1 赛场实拍：前置橙色宽幅吸球与顶部极速转塔射手",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19612_1797730863.jpg",
+          "caption": "12/20 P1 侧后视角：后置透明亚克力储球仓与360°黑色旋转炮台",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19612_1797730281.jpg",
+          "caption": "12/20 长沙#2 P1 场上实拍：360°黑色旋转自瞄炮台+前置橙色吸球+透明储球仓（P1轰136分核心！）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 19612 档案",
@@ -293,14 +451,20 @@
           "label": "B站 19608×19612 联合自动",
           "url": "https://www.bilibili.com/video/BV1n8iTBkEcK"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "🚨P1大魔王实锤！首秀带队136:93(6/7 Tips)完爆19682！360°转塔连射极快命中率恐怖+终局稳停车，按T1(110+ OPR)对待",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "turret": "有炮台"
+      }
     },
     "19613": {
       "robotName": "triumph Eagle (南京鼓楼少年宫)",
       "driverMode": "待核实（上海 #4 与 38361 同盟赢过 Q26）",
       "aiming": "稳健中距离 Hive 投射",
       "hardware": "上海 #4 资格赛第 4 名 + 启迪奖第 2 名（OPR 77.3），曾轰出 190/208 高分，离墙 100%、自动停车 91%、可靠性排第 93 百分位。",
-      "autoNotes": "自动极稳（离墙 100%、自动停车 91%），自动翻转约 0.6 次/场。",
+      "autoNotes": "2026-12-20 CNCHQ2 Q19(红116负): 前景偏左起步→13.5s翻Hive#1→左角扫球→中左二射未翻第2筐→回停红左墙(双离墙+双自动停泊)。",
       "specialties": [
         "CNSHQ4 第 4 名 + 启迪二",
         "可靠性极高（第 93 百分位）",
@@ -309,20 +473,46 @@
       "weaknesses": "终局停车率 64%，有时终局未回区。",
       "tactics": "【同盟】老熟人，直接复用上海站配合套路，提醒终局一起回区拿 Swarm RP。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/19613_1797730863.jpg",
+          "caption": "12/20 另一侧细节：低趴前吸球口与顶部发射通道特写",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19613_1797730862.jpg",
+          "caption": "12/20 侧面视角：蓝色全封闭3D打印顶罩与紧凑方盒铝板底盘",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19613_1797730281.jpg",
+          "caption": "12/20 长沙#2 现场实拍：紧凑方盒铝板底盘+全包蓝色3D打印顶罩+固定飞轮射手",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 19613 档案",
           "url": "https://ftcscout.org/teams/19613"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "P6实测：自动稳拿1翻，手动定点中速连发较稳、终局稳回区停泊（非满场飞射型）",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "flower": "不打",
+        "autoBalls": "1Tip"
+      }
     },
     "27648": {
       "robotName": "GWO (苏州)",
       "driverMode": "待 12/20 现场核实",
       "aiming": "自动强 + 特色 Flower 得分路线",
       "hardware": "CNSHQ2 资格赛第 7 名（OPR 73.9），最大特点是全场唯二主打 Flower 得分的队伍之一（单场最高 28 分 Flower！），离墙 100%、终局停车 88%、零犯规。",
-      "autoNotes": "自动 Hive 1.04 次翻转/场（第 81 百分位），非常稳健。",
+      "autoNotes": "CNCHQ2 Q30 1080p高帧Auto+官方API: Q30[蓝]: 协同翻蓝Hive#1→稳停蓝右壁(双3/5/5满分)。",
       "specialties": [
         "全场 Flower 得分王（单场最高 28 分）",
         "自动强 + 终局停车 88% + 零犯规"
@@ -330,7 +520,14 @@
       "weaknesses": "纯 Hive 手动翻转次数偏少（1.67 次/场），若花朵被干扰可能影响输出。",
       "tactics": "【同盟】极佳的互补型队友！他们打 Flower + 自动 + 稳停车，我方专注 Hive 与递球，几乎不会抢路线。【对手】最后 60 秒留心其占领 Flower 拿高额结算分。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/27648_1797734840.jpg",
+          "caption": "12/20 长沙#2 Q6 直播实拍：蓝方亮白LED+绿侧杆(Q8 对手，待Q8补更清晰车牌)",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 27648 档案",
@@ -340,14 +537,18 @@
           "label": "B站 FTC-27648",
           "url": "https://space.bilibili.com/3691007537318534"
         }
-      ]
+      ],
+      "pitCheck": {
+        "flower": "打Flower",
+        "updatedAt": "2026-12-20T10:42:58+08:00"
+      }
     },
     "19608": {
       "robotName": "dragon river (南京第二十九中学)",
       "driverMode": "疑似单人操控（2026-12-15 训练视频 BV1iMUcziExf 画面仅见 1 名操作手单手柄操控，待 12/20 赛场确认）",
       "aiming": "待首秀观察",
       "hardware": "南京第二十九中学战队。2026-12-12 最新 BIOBUZZ 训练实拍显示：紧凑黑化框架 + 绿色侧护板、前部辊轮吸球 + 后置高仰角飞轮发射罩，并配有顶置视觉/传感器模块。",
-      "autoNotes": "2026 暂无数据。",
+      "autoNotes": "CNCHQ2 Q29 1080p高帧Auto+官方API: Q29[红]: 协同翻红Hive#1(红auto=33: 1 Hive, L=3/0, AP=5/5)→稳停左红壁。",
       "specialties": [
         "2025 OPR 113.3 往季强队"
       ],
@@ -355,6 +556,18 @@
       "tactics": "上午赛前看一场实测车况再定档。",
       "rumors": "",
       "photos": [
+        {
+          "url": "/robots/19608_1797730862.jpg",
+          "caption": "12/20 后侧视角：黑色圆环360°旋转炮台底座与外露飞轮结构",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19608_1797730281.jpg",
+          "caption": "12/20 长沙#2 现场实拍：纯黑铝架底盘+360°黑色圆环旋转炮台+前置绿色滚筒吸球",
+          "season": "2026-27",
+          "uploaded": true
+        },
         {
           "url": "/robots/19608_2027_biobuzz.jpg",
           "caption": "19608 本赛季 2026–2027 BIOBUZZ 实机训练照（2026-12-12 实拍，BV12ryNzREDm）",
@@ -379,7 +592,14 @@
           "label": "BIOBUZZ 最新训练视频",
           "url": "https://www.bilibili.com/video/BV12ryNzREDm"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "现场实拍：与同校19612同源360°黑色圆环旋转炮台+绿色滚筒吸球，看实战命中率",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "turret": "有炮台",
+        "flower": "不打"
+      }
     },
     "30676": {
       "robotName": "little red flower for you (南京建宁中学)",
@@ -406,7 +626,7 @@
       "driverMode": "待 12/20 现场核实",
       "aiming": "常规手动 Hive 投射",
       "hardware": "CNSHQ2 实测 OPR 55.4（第 17 名），手动约 2 次翻转/场，终局停车 83% 且纪律极好（零犯规）。",
-      "autoNotes": "自动较弱（离墙 67%、自动停车 50%、自动翻转 0.31 次），公开仓库有 Road Runner 历史基础。",
+      "autoNotes": "CNCHQ2 Q30 1080p高帧Auto+官方API: Q30[红]: 协同翻红Hive#1→稳停红左壁(双3/5/5)。",
       "specialties": [
         "终局停车稳（83%）",
         "纪律极好（零犯规）"
@@ -414,13 +634,57 @@
       "weaknesses": "自动阶段得分与稳定性偏弱。",
       "tactics": "【同盟】可稳定拿 Swarm RP，我方尽量补足自动分。【对手】常规中游队，是我方必争抢分的目标之一。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/27650_1797731130.jpg",
+          "caption": "长焦细节(P1)：27650金属飞轮配重轮毂与19682近距离对抗抓拍",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/27650_1797731126.jpg",
+          "caption": "长焦实战(P1)：场上运行与发球动态抓拍",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/27650_1797731123.jpg",
+          "caption": "长焦正面(P1)：正视前置橙色双排合规轮吸球（球已吸入）与顶部亮绿护板",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/27650_1797731120.jpg",
+          "caption": "长焦实拍(Pit)：定制黄色BIOBUZZ飞轮发射模组+橙色前吸球+黑色多孔铝板底盘",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/27650_1797730281.jpg",
+          "caption": "12/20 长沙#2 P1 场上实拍：荧光绿固定射手+双排橙色合规轮吸球，贴框连射极稳",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/27650_1797728086.jpg",
+          "caption": "12/20 长沙#2 现场实拍（视频截取）：多孔金属框架 + 前置橙色双排合规轮吸球 + 荧光绿固定射手挡板",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 27650 档案",
           "url": "https://ftcscout.org/teams/27650"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "Q-11实测：自动直接Leave&Park(不射球，与38361完全不撞车！)，手动24中14(58.3%)稳健输出",
+        "done": true,
+        "updatedAt": "2026-12-20T11:39:23+08:00",
+        "turret": "无炮台",
+        "flower": "不打"
+      }
     },
     "19601": {
       "robotName": "Supernova (上海协和双语)",
@@ -447,14 +711,27 @@
       "driverMode": "待现场核实",
       "aiming": "待观察",
       "hardware": "2021 级校队，2025 OPR 69.4，2026 暂无完赛数据。",
-      "autoNotes": "待现场观察。",
+      "autoNotes": "CNCHQ2 Q31 1080p高帧Auto+官方API: Q31[红]: 红auto=8(0 Hive, L=0/3, AP=0/5)。",
       "specialties": [
         "有往季比赛经验"
       ],
       "weaknesses": "本季首秀状态未知。",
       "tactics": "按中游水平准备，重点观察其自动是否稳定。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/19583_1797738757.jpg",
+          "caption": "12/20 长沙#2 Q14 直播实拍：19583 车牌超清晰(蓝角停泊)",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/19583_1797737690.jpg",
+          "caption": "12/20 长沙#2 Q12 直播实拍：19583 源动力(黑银紧凑机架，Q14对手)",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 19583 档案",
@@ -464,41 +741,90 @@
           "label": "B站 FTC19583（深中梅香）",
           "url": "https://space.bilibili.com/3546803595118904"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "🚨Q-14对手重大破绽！Q-12自动未动+手动12中3(25%)后直接宕机，蓝方仅55分！",
+        "done": true,
+        "updatedAt": "2026-12-20T11:39:23+08:00"
+      }
     },
     "37317": {
       "robotName": "深圳中学高中园机器人队",
       "driverMode": "待核实（上海 #4 同场参赛）",
       "aiming": "常规中近端发射",
       "hardware": "2026 新秀，上海 #4 资格赛第 12 名 + 设计奖第 2 名（OPR 42.0），单局约 1.1 次手动翻转，离墙 75%、终局停车 62%。",
-      "autoNotes": "自动约 0.55 次翻转、自动停车 75%。",
+      "autoNotes": "CNCHQ2 Q34 1080p高帧Auto+官方API: Q34[蓝]: 蓝auto=33(1 Hive, L=3/0, AP=5/5)。",
       "specialties": [
         "CNSHQ4 设计奖第 2 名"
       ],
       "weaknesses": "场均罚分偏高（8.1 分/场）。",
       "tactics": "与 38361 实力非常接近（42.0 vs 41.9）；交锋时必争胜，同盟时提醒控制犯规和终局回区。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/37317_1797733328.jpg",
+          "caption": "12/20 长沙#2 Q3 直播实拍：37317 蓝牌清晰（Q8 己方队友）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 37317 档案",
           "url": "https://ftcscout.org/teams/37317"
         }
-      ]
+      ],
+      "pitCheck": {
+        "flower": "不打",
+        "autoBalls": "仅停靠",
+        "note": "Q3红105:离墙+双停泊,红方自动0Tip+手动4Tip(已补拍37317车牌照)",
+        "updatedAt": "2026-12-20T10:42:58+08:00"
+      }
     },
     "29186": {
       "robotName": "BETA (北京)",
       "driverMode": "待现场核实",
       "aiming": "自动偏强、手动偏慢",
       "hardware": "CNHAQ2 第 8 名（OPR 39.4），自动离墙 100%、自动停车 89%、自动翻转 0.72 次，但手动仅 0.78 次翻转/场。",
-      "autoNotes": "自动比手动更亮眼（Auto OPR 20.9 vs DC 18.5）。",
+      "autoNotes": "CNCHQ2 Q35 1080p高帧Auto+官方API: Q35[红]: 协同红auto=43(2 Hive, L=0/3, AP=0/0)。",
       "specialties": [
         "自动稳定（离墙 100%）"
       ],
       "weaknesses": "终局停车 56%、场均罚分 7.7、手动输出偏低。",
       "tactics": "【对手】可争胜目标；【同盟】提醒终局回区和控制犯规。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/29186_1797733091.jpg",
+          "caption": "12/20 长沙#2 Q2 直播实拍：29186 蓝牌清晰+青色炮台环",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/29186_1797731129.jpg",
+          "caption": "长焦局部(P1)：360°旋转炮台圆环与俯仰挡板机械特写",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/29186_1797731125.jpg",
+          "caption": "长焦侧后(P1)：360°旋转炮台俯仰挡板与机身背部结构特写",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/29186_1797731122.jpg",
+          "caption": "长焦特写(P1)：前置黑白滚轮吸球+青色前导拱架+360°青色转盘底座与俯仰发射口",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/29186_1797728086.jpg",
+          "caption": "12/20 长沙#2 现场实拍：360°青色旋转炮台 + 顶置可调俯仰飞轮射手 + 紧凑黑板麦轮底盘",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 29186 档案",
@@ -508,7 +834,14 @@
           "label": "B站 FTC-29186",
           "url": "https://space.bilibili.com/560096408"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "⚠️P1实战核验：虽有360°青色转塔，但前1分钟多次停机调试、射偏率高、有效输出偏低，稳定性明显堪忧",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "turret": "有炮台",
+        "flower": "不打"
+      }
     },
     "23267": {
       "robotName": "Go My Deer (包头)",
@@ -523,13 +856,27 @@
       "weaknesses": "场均罚分较高（11.6 分/场），手动得分偏少（0.89 次翻转）。",
       "tactics": "【同盟】最稳 Swarm RP 搭档之一，赛前只需提醒避免碰车犯规；【对手】可争胜目标。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/23267_1797728086.jpg",
+          "caption": "12/20 长沙#2 现场实拍（视频截取）：黄色前宽幅滚筒吸球 + 黄色顶置挡板/发射结构",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 23267 档案",
           "url": "https://ftcscout.org/teams/23267"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "P6实测：速度偏慢但走位极乖不挡大腿，终局提前8秒稳停蓝区",
+        "done": true,
+        "updatedAt": "2026-12-20T10:42:58+08:00",
+        "flower": "不打",
+        "autoBalls": "仅停靠"
+      }
     },
     "30844": {
       "robotName": "CKWA Robotic (北京朝阳凯文)",
@@ -543,27 +890,46 @@
       "weaknesses": "得分效率偏低、场均罚分 6.9。",
       "tactics": "【对手】重点抢分对象；【同盟】一起锁死 Swarm RP，我方承担主要 Hive 输出。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/30844_1797733856.jpg",
+          "caption": "12/20 长沙#2 Q4 直播实拍：30844 蓝牌清晰",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 30844 档案",
           "url": "https://ftcscout.org/teams/30844"
         }
-      ]
+      ],
+      "pitCheck": {
+        "flower": "不打",
+        "note": "Q4蓝136胜:双离墙+双停泊,终局已停(已补拍30844车牌照)",
+        "updatedAt": "2026-12-20T10:42:58+08:00"
+      }
     },
     "22715": {
       "robotName": "Dream Hunter (深圳高级中学南校区)",
       "driverMode": "待现场核实",
       "aiming": "待首秀观察",
       "hardware": "深圳高级中学南校区战队（赞助方深圳豆小豆科技 / DXD 系），2025 OPR 45.6。",
-      "autoNotes": "2026 暂无数据。",
+      "autoNotes": "CNCHQ2 Q25 1080p高帧Auto+官方API: Q25[红]: 协同红auto=33(1 Hive, L=0/3, AP=5/5)→稳停红左壁。",
       "specialties": [
         "有往季全国赛/评审经验"
       ],
       "weaknesses": "本季首秀状态未知。",
       "tactics": "现场观察首场车况。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/22715_1797734260.jpg",
+          "caption": "12/20 长沙#2 Q5 直播实拍：22715 红牌清晰+白排轮吸球+顶红轮（Q32 队友）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 22715 档案",
@@ -576,67 +942,120 @@
       "driverMode": "待现场核实",
       "aiming": "待首秀观察",
       "hardware": "2026 新秀队，背后有 DXD Robotics Studio 指导背景（需关注是否采用成熟机构方案）。",
-      "autoNotes": "2026 暂无数据。",
+      "autoNotes": "CNCHQ2 Q29 1080p高帧Auto+官方API: Q29[蓝]: 蓝右自动几乎原地(蓝auto=5: 0 Hive, L=0/0, AP=0/5)。",
       "specialties": [
         "有工作室指导背景的新秀"
       ],
       "weaknesses": "首战磨合度未知。",
       "tactics": "不要盲目当纯新手轻视，开赛上午看一眼实车。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/37910_1797730862.jpg",
+          "caption": "12/20 侧面视角：碳纤维镂空底盘、后置多级齿轮箱与电源开关布局",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/37910_1797728326.jpg",
+          "caption": "12/20 长沙#2 现场实拍：碳纤维镂空底盘+goBILDA麦轮+顶置大红飞轮皮带传动+后置齿轮机构（高工艺首秀黑马）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 37910 档案",
           "url": "https://ftcscout.org/teams/37910"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "⚠️高工艺黑马新队！碳纤维底盘+顶置大红飞轮+多级齿轮传动，工艺接近强队水平，切勿按新队低估（看09:07 P2）",
+        "done": true,
+        "updatedAt": "2026-12-20T08:58:46+08:00"
+      }
     },
     "37920": {
       "robotName": "新序公理-NOVUS AXIOM (深高南 / DXD)",
       "driverMode": "待现场核实",
       "aiming": "待首秀观察",
       "hardware": "2026 新秀队，深圳高级中学南校区 + DXD Robot Studio 指导。",
-      "autoNotes": "2026 暂无数据。",
+      "autoNotes": "CNCHQ2 Q31 1080p高帧Auto+官方API: Q31[红]: 红auto=8(0 Hive, L=0/3, AP=0/5)。",
       "specialties": [
         "深高南 + DXD 体系新秀"
       ],
       "weaknesses": "首战磨合度未知。",
       "tactics": "现场拍车照并记录其吸球与自动完成度。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/37920_1797730862.jpg",
+          "caption": "12/20 俯视全貌：全CNC碳纤维+红铝底盘走线与吸球/飞轮整体布局",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/37920_1797728326.jpg",
+          "caption": "12/20 长沙#2 细节特写：前置多排硅胶管+合规轮二级进给、顶置红色飞轮皮带传动、已过检",
+          "season": "2026-27",
+          "uploaded": true
+        },
+        {
+          "url": "/robots/37920_1797728325.jpg",
+          "caption": "12/20 长沙#2 现场实拍：全CNC碳纤维+红铝板麦轮底盘、前排硅胶管极速吸球、顶置大红飞轮固定射手（高工艺黑马）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 37920 档案",
           "url": "https://ftcscout.org/teams/37920"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "Q-6实测自动2翻+手动约16中12(75%)，实锤高工艺黑马新队",
+        "done": true,
+        "updatedAt": "2026-12-20T11:39:23+08:00"
+      }
     },
     "40015": {
       "robotName": "RTF (上海宏文学校)",
       "driverMode": "待现场核实",
       "aiming": "待首秀观察",
       "hardware": "2026 新注册队伍（40000+ 极新队号），上海宏文学校。",
-      "autoNotes": "2026 暂无数据。",
+      "autoNotes": "CNCHQ2 Q31 1080p高帧Auto+官方API: Q31[蓝]: 前景右→14:44:19.5-25.5s至中线连射翻蓝2 Hive(auto=51, **资格赛6场全2 Hive!!**)→30-37.5s回右(L=3/3, AP=0/5)。",
       "specialties": [
         "新秀首秀"
       ],
       "weaknesses": "实战经验较少。",
       "tactics": "同盟时主动帮忙对好自动离墙与终局 15 秒回区停车。",
       "rumors": "",
-      "photos": [],
+      "photos": [
+        {
+          "url": "/robots/40015_1797733400.jpg",
+          "caption": "12/20 长沙#2 Q3 直播实拍：黑灰斜顶宽吸球框架（Q28 对手）",
+          "season": "2026-27",
+          "uploaded": true
+        }
+      ],
       "sources": [
         {
           "label": "FTCScout 40015 档案",
           "url": "https://ftcscout.org/teams/40015"
         }
-      ]
+      ],
+      "pitCheck": {
+        "note": "Q3蓝162胜:双离墙+双停泊,终局已停,前铲压红球未判罚(已补拍车身照)",
+        "updatedAt": "2026-12-20T10:42:58+08:00"
+      }
     },
     "38361": {
       "robotName": "SESRobotics (上海市实验学校 · 己队)",
       "driverMode": "己方队伍（麦轮底盘 + 双飞轮 + 炮台 + Pinpoint）",
       "aiming": "支持固定射位 / Limelight 3A 视觉自瞄（自动含 ←A 保守避让 / ↑B 花园 / →C 多翻三档）",
       "hardware": "goBILDA 麦轮底盘 + 双 4-Bar 里程轮 + Pinpoint；双 REV HD Hex 直驱飞轮；双 5:1 Intake；车体 450×374×397 mm。",
-      "autoNotes": "CNSHQ4 自动停车 100%、终局停车 83%（强项）；但自动离墙率仅 67%（因贴墙停车丢 3 分 Leave，长沙站已重点修正）。",
+      "autoNotes": "CNCHQ2 Q32 1080p高帧Auto(1.2s)+官方API: Q32[红·己队]: 红侧起步→25.6-32.8s至中央红Hive下齐射翻红Hive#1(34s=20分!)→34-40s向右扫球二射未翻第2筐→43.6-56s稳停左红壁(红auto=36, 双3/5/5满分!)。",
       "specialties": [
         "CNSHQ4 联结奖第 2 名",
         "零犯规纪律（0.4 分/场）",
@@ -646,6 +1065,12 @@
       "tactics": "长沙站强队如云，核心赢法：必拿 13 分（离墙3+自动停5+终局停5）+ 零犯规 + 抱大腿局做好辅助/递球 + 机会局全力抢 3 胜分。",
       "rumors": "",
       "photos": [
+        {
+          "url": "/robots/38361_1797733091.jpg",
+          "caption": "12/20 长沙#2 Q2 直播实拍：38361 起始位准备",
+          "season": "2026-27",
+          "uploaded": true
+        },
         {
           "url": "/robots/38361_2027.png",
           "caption": "38361 车体 CAD 俯视图（450 × 374 mm）",

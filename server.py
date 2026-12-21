@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -32,6 +33,7 @@ PICKLIST_PATH = os.path.join(BASE_DIR, "data", "picklist.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 ROBOT_PUBLIC_DIR = os.path.join(BASE_DIR, "public", "robots")
 ROBOT_UPLOAD_DIR = os.path.join(BASE_DIR, "data", "robots")
+REPLAY_DIR = os.path.join(BASE_DIR, "data", "replays")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 API = "https://api.ftcscout.org/rest/v1"
@@ -347,7 +349,12 @@ def refresh_async(**kw):
 
 
 def poller():
-    time.sleep(5)
+    with state_lock:
+        has_cache = bool(state["bundle"].get("events"))
+    if has_cache:
+        time.sleep(5)
+    else:
+        print("First launch detected: syncing initial event data from FTCScout...", flush=True)
     while True:
         try:
             with state_lock:
@@ -417,6 +424,76 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path in ("/", "/index.html"):
             with open(os.path.join(PUBLIC_DIR, "index.html"), "rb") as f:
                 return self.send_bytes(f.read(), "text/html; charset=utf-8")
+
+        if method in ("GET", "HEAD") and path.startswith("/replays/"):
+            import re as _re
+            fname = os.path.basename(urllib.parse.unquote(path[len("/replays/"):]))
+            if not _re.fullmatch(r"[A-Za-z0-9_.-]+\.(mp4|webm)", fname):
+                return self.send_json({"error": "invalid"}, 400)
+            fp = os.path.join(REPLAY_DIR, fname)
+            if not os.path.isfile(fp):
+                return self.send_json({"error": "replay not found"}, 404)
+            total = os.path.getsize(fp)
+            ctype = "video/mp4" if fname.lower().endswith(".mp4") else "video/webm"
+            rng = self.headers.get("Range")
+            start, end, status = 0, total - 1, 200
+            if rng and rng.startswith("bytes="):
+                m = _re.match(r"bytes=(\d*)-(\d*)", rng.strip())
+                if m:
+                    s_str, e_str = m.group(1), m.group(2)
+                    if s_str and e_str:
+                        start, end = int(s_str), min(int(e_str), total - 1)
+                    elif s_str:
+                        start = int(s_str)
+                    elif e_str:
+                        start = max(0, total - int(e_str))
+                    if start > end or start >= total:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{total}")
+                        self.end_headers()
+                        return
+                    status = 206
+            length = max(0, end - start + 1)
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(length))
+            self.send_header("Cache-Control", "public, max-age=3600")
+            if status == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+            self.end_headers()
+            if method == "HEAD":
+                return
+            try:
+                with open(fp, "rb") as f:
+                    f.seek(start)
+                    rem = length
+                    while rem > 0:
+                        chunk = f.read(min(65536, rem))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        rem -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            return
+
+        if method == "GET" and path == "/api/replays":
+            import re as _re
+            out = {}
+            if os.path.isdir(REPLAY_DIR):
+                for fn in sorted(os.listdir(REPLAY_DIR)):
+                    m = _re.fullmatch(r"([A-Za-z0-9]+)_Q(\d+)\.(mp4|webm)", fn)
+                    if not m:
+                        continue
+                    ev_code, mid = m.group(1).upper(), m.group(2)
+                    fp = os.path.join(REPLAY_DIR, fn)
+                    out.setdefault(ev_code, {})[mid] = {
+                        "url": f"/replays/{fn}",
+                        "name": fn,
+                        "bytes": os.path.getsize(fp),
+                    }
+            return self.send_json({"ok": True, "replays": out})
 
         if method == "GET" and path.startswith("/robots/"):
             fname = os.path.basename(urllib.parse.unquote(path[len("/robots/"):]))
@@ -739,6 +816,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.route("GET")
 
+    def do_HEAD(self):
+        self.route("HEAD")
+
     def do_POST(self):
         self.route("POST")
 
@@ -763,15 +843,21 @@ def _find_ssl_files(cert_arg, key_arg):
     return None, None
 
 
+class ReusableHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 def main():
     ap = argparse.ArgumentParser(description="FTC live leaderboard (FTCScout API)")
-    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8361)
     ap.add_argument("--ssl-port", type=int, default=8443)
     ap.add_argument("--ssl-cert", default="")
     ap.add_argument("--ssl-key", default="")
+    ap.add_argument("--open", action="store_true", help="Automatically open http://localhost:<port> in default browser")
     args = ap.parse_args()
 
+    os.makedirs(os.path.join(BASE_DIR, "data"), exist_ok=True)
     cfg = load_json(CONFIG_PATH, None)
     if not cfg:
         cfg = dict(DEFAULT_CONFIG)
@@ -794,15 +880,23 @@ def main():
         try:
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             ctx.load_cert_chain(certfile=cert_file, keyfile=key_file)
-            https_srv = ThreadingHTTPServer((args.host, args.ssl_port), Handler)
+            https_srv = ReusableHTTPServer((args.host, args.ssl_port), Handler)
             https_srv.socket = ctx.wrap_socket(https_srv.socket, server_side=True)
             threading.Thread(target=https_srv.serve_forever, daemon=True).start()
-            print(f"FTC leaderboard HTTPS on https://127.0.0.1:{args.ssl_port}  (cert: {os.path.basename(cert_file)})")
+            print(f"FTC leaderboard HTTPS on https://localhost:{args.ssl_port}  (cert: {os.path.basename(cert_file)})")
         except Exception as exc:
             print(f"HTTPS startup skipped ({exc}); continuing with HTTP only.")
 
-    srv = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"FTC leaderboard on http://127.0.0.1:{args.port}  (events: {', '.join(cfg['events'])})")
+    try:
+        srv = ReusableHTTPServer((args.host, args.port), Handler)
+    except OSError as exc:
+        print(f"Port {args.port} is already in use ({exc}). Try: python server.py --port 8362", flush=True)
+        raise SystemExit(1)
+
+    lan_note = "  (accessible on LAN)" if args.host == "0.0.0.0" else ""
+    print(f"FTC leaderboard on http://localhost:{args.port}  (http://127.0.0.1:{args.port}){lan_note}  events: {', '.join(cfg['events'])}", flush=True)
+    if args.open:
+        threading.Timer(0.6, lambda: webbrowser.open(f"http://localhost:{args.port}")).start()
     srv.serve_forever()
 
 
