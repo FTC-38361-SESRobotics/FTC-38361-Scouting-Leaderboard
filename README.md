@@ -70,6 +70,21 @@ python server.py --open
 - 可选字段 `"eventReplays"`：各赛站自定义回放链接（也可直接在网页端添加）。
 - 可选本地录像：将比赛录像按 `<赛事代码>_Q<场次>.mp4`（如 `CNCHQ2_Q1.mp4`）放入 `data/replays/`，服务会自动识别并提供分段播放。
 
+## 可选：接入 FIRST 官方 API v2.0（晋级积分与国赛名单监控）
+
+默认仅依赖免密钥的 FTCScout API 即可完整运行。如需开启官方 **`晋级与国赛`** 视图（精确官方晋级积分、已晋级顺延、`CNCMP` 国赛名单实时监测）：
+
+1. 前往 [FTC Events API 注册页](https://ftc-events.firstinspires.org/services/API/register) 免费申请 `Username` 与 `Authorization Key`；
+2. 复制 `.env.example` 为 `.env`，填入你的凭据（`.env` 已被 `.gitignore` 忽略，**切勿提交到公开仓库**）：
+
+```dotenv
+FTC_API_USER=your_username
+FTC_API_KEY=your_authorization_key
+FTC_CHAMP_CODE=CNCMP
+```
+
+3. 重启服务后，控制台会显示 `FIRST API: enabled`，页面将自动启用双源模式并在 **「晋级与国赛」** 标签页实时同步官方数据。
+
 ## 本地调试与常见问题
 
 - **首次启动等待**：仓库不附带实时缓存 `data/ftc_data.json`，首次启动会立即从 `api.ftcscout.org` 拉取赛事与队伍数据，通常需 **10–20 秒**；网页右上角显示同步状态，完成后自动刷新。

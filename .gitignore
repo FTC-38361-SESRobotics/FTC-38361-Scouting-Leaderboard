@@ -16,3 +16,6 @@ certs/
 venv/
 data/replays/
 launch_all.bat
+.env
+*.env
+data/advancement.json

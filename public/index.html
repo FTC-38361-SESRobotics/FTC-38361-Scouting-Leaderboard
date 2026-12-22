@@ -317,6 +317,24 @@ svg text{font-family:inherit}
 .toast.show{transform:translate(-50%,0)}
 footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) var(--sp-3);line-height:1.6}
 
+/* Official Advancement & CNCMP */
+.adv-wrap{padding:var(--sp-4);display:grid;gap:var(--sp-4)}
+.adv-banner{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--surface2)}
+.adv-banner-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;font-weight:800;color:var(--text)}
+.adv-banner-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:var(--sp-3)}
+.adv-card{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--sp-3);background:var(--surface2);display:grid;gap:var(--sp-2)}
+.adv-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.adv-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.adv-ok{background:var(--green-soft);color:var(--green)}
+.adv-skip{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.adv-wait{background:var(--amber-soft);color:var(--amber)}
+.adv-live{background:var(--blue-soft);color:var(--blue)}
+.adv-mini{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--green-soft);color:var(--green);margin-left:5px;vertical-align:1px}
+.adv-tbl-box{border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+.adv-empty{padding:36px var(--sp-5);text-align:center;color:var(--muted);font-size:13.5px;display:grid;gap:10px;justify-items:center}
+
 /* Tablet breakpoint */
 @media(max-width:960px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -374,7 +392,8 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
   .tcell{min-width:145px;gap:var(--sp-2)}
   .tbadge{min-width:44px;height:24px;font-size:11.5px}
   .mbar{min-width:96px}
-  .mlist,.agrid,.pl-wrap,.pit-grid,.chart-wrap{padding:var(--sp-3);gap:var(--sp-2)}
+  .mlist,.agrid,.pl-wrap,.pit-grid,.chart-wrap,.adv-wrap{padding:var(--sp-3);gap:var(--sp-2)}
+  .adv-banner{padding:var(--sp-3)}
   .pit-grid{grid-template-columns:1fr}
   .pit-head{padding:var(--sp-3);gap:var(--sp-2)}
   .pit-pill,.pl-btn,.chip{min-height:30px;display:inline-flex;align-items:center}
@@ -462,7 +481,7 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
     <div class="filters" id="filters"></div>
     <div id="content"><div style="padding:16px"><div class="sk"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:85%"></div></div></div>
   </section>
-  <footer>点击任意队伍查看档案、关系树与实力对比 ｜ 快捷键 <b>/</b> 搜索 · <b>Esc</b> 关闭 · <b>←</b> 档案返回 ｜ 数据源 <a href="https://ftcscout.org" target="_blank">FTCScout</a></footer>
+  <footer>点击任意队伍查看档案、关系树与实力对比 ｜ 快捷键 <b>/</b> 搜索 · <b>Esc</b> 关闭 · <b>←</b> 档案返回 ｜ 数据源 <a href="https://ftcscout.org" target="_blank">FTCScout</a> &amp; <a href="https://ftc-events.firstinspires.org" target="_blank">FIRST Official API</a></footer>
 </div></main>
 
 <div class="backdrop" id="backdrop" onclick="closeTeam()"></div>
@@ -627,6 +646,19 @@ function relations(n){
 
 let localReplays={};
 function replayOf(code,matchId){return (localReplays[code]||{})[String(matchId)]||null;}
+function advData(){return serverState?.advancement||null;}
+function advSourceOf(n){return advData()?.teamAdvSource?.[String(n)]||null;}
+async function refreshAdvancement(){
+  const btn=$("advRefreshBtn");
+  if(btn){btn.disabled=true;btn.textContent="同步中…";}
+  try{
+    const r=await fetch(apiUrl("/api/advancement?refresh=1"));
+    const j=await r.json();
+    if(r.ok&&j.ok){serverState.advancement=j.advancement;serverState.firstApiEnabled=j.firstApiEnabled;toast("已同步 FIRST 官方晋级数据");await loadData(true);}
+    else toast(j.message||"官方数据同步失败");
+  }catch(e){toast("官方数据同步失败");}
+  if(btn){btn.disabled=false;btn.textContent="刷新官方数据";}
+}
 async function refreshReplays(){try{const r=await fetch(apiUrl("/api/replays"),{cache:"no-store"});if(r.ok){const j=await r.json();if(j.ok)localReplays=j.replays||{};}}catch(e){}}
 async function loadData(force){
   try{
@@ -675,7 +707,7 @@ function renderAll(){
   if(!D)return;
   $("myTeamLbl").textContent=myTeam?"#"+myTeam:"";
   $("appTitle").textContent=`FTC ${S()}–${S()+1} 赛事侦察台`;
-  $("appSub").textContent=`追踪 ${codes().length} 站赛事 · ${allNums().length} 支队伍 · FTCScout API`;
+  $("appSub").textContent=`追踪 ${codes().length} 站赛事 · ${allNums().length} 支队伍 · ${serverState.firstApiEnabled?"FTCScout + FIRST 官方 API":"FTCScout API"}`;
   renderTabs();renderNext();renderKpis();renderSeg();renderFilters();renderContent();renderTray();
 }
 function badge(c){
@@ -734,15 +766,15 @@ function renderKpis(){
 
 function renderSeg(){
   const e=E(ev);
-  const views=ev==="ALL"?[["rank","实力榜"],["intel","能力矩阵"],["scatter","实力分布"],["pit","Pit 巡检"]]
-    :[["rank","队伍榜单"],["intel","能力矩阵"],["scatter","实力分布"],["matches",`赛程比分 (${(e.matches||[]).length})`],["picklist","选盟助手"],["pit","Pit 巡检"],["awards",`奖项 (${(e.awards||[]).length})`]];
+  const views=ev==="ALL"?[["rank","实力榜"],["intel","能力矩阵"],["scatter","实力分布"],["advancement","晋级与国赛"],["pit","Pit 巡检"]]
+    :[["rank","队伍榜单"],["intel","能力矩阵"],["scatter","实力分布"],["matches",`赛程比分 (${(e.matches||[]).length})`],["picklist","选盟助手"],["advancement","晋级与国赛"],["pit","Pit 巡检"],["awards",`奖项 (${(e.awards||[]).length})`]];
   if(!views.some(v=>v[0]===view))view="rank";
   $("viewSeg").innerHTML=views.map(([k,l])=>`<button class="${view===k?'on':''}" onclick="setView('${k}')">${l}</button>`).join("");
-  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · 点 + 加入对比",intel:"每格为该项在追踪队伍中的百分位（0–100）· 悬停看依据",scatter:"横轴 Auto OPR · 纵轴 Teleop OPR · 圆越大总分越高",matches:"点击任意场次弹出「单场作战卡」· 点队号看档案",picklist:"按与己队互补度自动排序 · 一键标首选/备选/避雷，选盟时实时划掉已选队",pit:"比赛日早上逛 Pit 专用 · 快捷勾选实车特征并一键拍照上传",awards:"点击卡片查看获奖队伍"}[view]||"";
+  $("viewHint").textContent={rank:"点表头排序 · 点行看档案 · 点 + 加入对比",intel:"每格为该项在追踪队伍中的百分位（0–100）· 悬停看依据",scatter:"横轴 Auto OPR · 纵轴 Teleop OPR · 圆越大总分越高",matches:"点击任意场次弹出「单场作战卡」· 点队号看档案",picklist:"按与己队互补度自动排序 · 一键标首选/备选/避雷，选盟时实时划掉已选队",advancement:"数据直连 FIRST 官方 API v2.0 · 含官方晋级积分、已晋级顺延与国赛 CNCMP 名单监控",pit:"比赛日早上逛 Pit 专用 · 快捷勾选实车特征并一键拍照上传",awards:"点击卡片查看获奖队伍"}[view]||"";
 }
 function setView(v){view=v;filt="ALL";writeHash();renderSeg();renderFilters();renderContent();}
 function renderFilters(){
-  const el=$("filters");if(view==="awards"){el.style.display="none";return;}el.style.display="flex";
+  const el=$("filters");if(view==="awards"||view==="advancement"){el.style.display="none";return;}el.style.display="flex";
   let chips;
   if(view==="matches")chips=[["ALL","全部"],["MY",`只看 #${myTeam}`],["Q","资格赛"],["P","淘汰赛"],["UP","未赛"]];
   else if(view==="picklist"){
@@ -773,7 +805,7 @@ function filteredNums(){
   if(q)nums=nums.filter(n=>`${n} ${info(n).name||""} ${info(n).city||""} ${info(n).schoolName||""} ${(info(n).sponsors||[]).join(" ")}`.toLowerCase().includes(q));
   return nums;
 }
-function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="picklist")return renderPicklist(el);if(view==="pit")return renderPit(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
+function renderContent(){const el=$("content");if(view==="matches")return renderMatches(el);if(view==="picklist")return renderPicklist(el);if(view==="advancement")return renderAdvancement(el);if(view==="pit")return renderPit(el);if(view==="awards")return renderAwards(el);if(view==="scatter")return renderScatter(el);if(view==="intel")return renderIntel(el);renderTable(el);}
 
 function renderTable(el){
   const live=ev!=="ALL"&&(E(ev).teams||[]).some(t=>t.stats),mx=maxOf(opr);
@@ -790,7 +822,7 @@ function renderTable(el){
     ${rows.map((r,i)=>{const pos=live&&r.rank<999?r.rank:i+1,g=pos<=3?"g"+pos:"",t=tier(r.n),inf=info(r.n),tot=(r.auto||0)+(r.dc||0);
     return `<tr class="${r.n===myTeam?'mine':''}" onclick="openTeam(${r.n})">
       <td class="c"><span class="rank ${g}">${live&&r.rank===999?"—":pos}</span></td>
-      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px" title="${esc(orgOf(r.n))}">${esc([orgOf(r.n),inf.city,inf.rookieYear].filter(Boolean).join(" · "))}</div></div></div></td>
+      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}${advSourceOf(r.n)?`<span class="adv-mini" title="已从 ${esc(advSourceOf(r.n).map(x=>x.event).join(', '))} 直通国赛">已直通</span>`:""}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px" title="${esc(orgOf(r.n))}">${esc([orgOf(r.n),inf.city,inf.rookieYear].filter(Boolean).join(" · "))}</div></div></div></td>
       <td class="hide-sm"><span class="tier ${t.c}">${t.l}</span></td>
       ${live?`<td class="c nf">${r.wins!=null?`<b style="color:var(--green)">${r.wins}</b>-<b style="color:var(--red)">${r.losses}</b>-${r.ties}`:"—"}</td><td class="r nf hide-sm">${fmt(r.rp,2)}</td><td class="r nf"><b>${fmt(r.evOpr)}</b></td>`:""}
       <td><div class="mbar"><div class="track"><div class="fill" style="width:${r.opr!=null?Math.max(3,r.opr/mx*100):0}%"></div></div><span class="v nf">${fmt(r.opr)}</span></div>${r.grank?`<div class="tsub">全球 #${r.grank}</div>`:""}</td>
@@ -1065,6 +1097,151 @@ function renderScatter(el){
     <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Auto OPR →</text><text transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Teleop OPR →</text>${cs}${ls}</svg></div>`;
 }
 
+function renderAdvancement(el){
+  const adv=advData();
+  if(!serverState.firstApiEnabled&&!adv){
+    el.innerHTML=`<div class="adv-empty">
+      <div style="font-size:15px;font-weight:700;color:var(--text)">未启用 FIRST 官方 API</div>
+      <div style="max-width:520px;line-height:1.65">在本地 <code>.env</code> 文件中填入可选的 <code>FTC_API_USER</code> 与 <code>FTC_API_KEY</code> 并重启服务，即可开启官方晋级积分、已晋级顺延标注与国赛名单实时监控。</div>
+      <a class="btn btn-primary btn-sm" href="https://ftc-events.firstinspires.org/services/API/register" target="_blank">前往 FIRST 官方注册 API ↗</a>
+    </div>`;
+    return;
+  }
+  if(!adv){
+    el.innerHTML=`<div class="adv-empty">
+      <div>正在从 FIRST 官方 API 同步晋级与国赛数据…</div>
+      <button class="btn btn-primary btn-sm" id="advRefreshBtn" onclick="refreshAdvancement()">刷新官方数据</button>
+    </div>`;
+    return;
+  }
+
+  const ch=adv.championship||{};
+  const chDates=[ch.dateStart?.slice(0,10),ch.dateEnd?.slice(0,10)].filter(Boolean);
+  const chDateTxt=chDates.length===2&&chDates[0]!==chDates[1]?`${chDates[0]} ~ ${chDates[1]}`:(chDates[0]||"日期待定");
+  const sources=adv.sources||[];
+  const doneEvents=sources.filter(s=>s.slots>0||(s.advancing||[]).length>0).length;
+
+  let myLabel="暂未查到";
+  let mySub="尚未出现在已追踪赛事官方表中";
+  const inRoster=myTeam&&(adv.rosterTeams||[]).includes(myTeam);
+  const mySrc=myTeam?advSourceOf(myTeam):null;
+  if(inRoster){
+    myLabel="已进国赛名单";
+    mySub=`官方 ${adv.champCode||"CNCMP"} 名单已收录`;
+  }else if(mySrc&&mySrc.length){
+    myLabel=`已直通 (${mySrc.map(x=>x.event).join("/")})`;
+    mySub=`第 ${mySrc.map(x=>x.slot).join("/")} 顺位 · 等待并入国赛名单`;
+  }else if(myTeam){
+    let best=null;
+    for(const c of codes()){
+      const off=E(c)?.official;
+      const pts=Array.isArray(off?.points)?off.points:[];
+      const idx=pts.findIndex(x=>x.team===myTeam);
+      if(idx<0)continue;
+      const advItems=off?.advancement?.advancement||[];
+      const stMap={};
+      for(const a of advItems)stMap[a.team]=a;
+      let waitIdx=0;
+      for(let i=0;i<=idx;i++){
+        const tn=pts[i].team;
+        const st=stMap[tn];
+        if(st&&!st.declined&&(st.status==="FIRST"||st.status==="ALREADY_ADVANCING"))continue;
+        waitIdx++;
+      }
+      const total=pts[idx].points?.[0]??0;
+      if(!best||total>best.total||(total===best.total&&waitIdx<best.waitIdx)){
+        best={code:c,rank:idx+1,total,waitIdx};
+      }
+    }
+    if(best){
+      myLabel=`${best.code} 第 ${best.rank} · ${best.total} 分`;
+      mySub=`补录第 ${best.waitIdx} 顺位 · 等待官方确认`;
+    }
+  }
+
+  const banner=`<div class="adv-banner">
+    <div>
+      <div class="adv-banner-title">
+        <span>${esc(ch.name||adv.champCode||"CNCMP")}</span>
+        <span class="adv-pill adv-live">FIRST 官方 API v2.0</span>
+        <span class="adv-pill ${ch.published?'adv-ok':'adv-wait'}">${ch.published?"名单已公布":"名单尚未公布"}</span>
+      </div>
+      <div class="adv-banner-sub">${esc(chDateTxt)}${ch.venue?" · "+esc(ch.venue):""}${ch.city?" ("+esc(ch.city)+")":""}</div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="advRefreshBtn" onclick="refreshAdvancement()">刷新官方数据</button>
+  </div>`;
+
+  const kpis=`<div class="scards scards-4" style="margin-bottom:0">
+    <div class="sc"><div class="l">已直通队伍</div><div class="v nf">${(adv.uniqueAdvancedTeams||[]).length} 队</div><div class="s">${adv.rawAdvancedCount||0} 席次 · ${doneEvents}/${sources.length} 站已出分</div></div>
+    <div class="sc"><div class="l">国赛名单 (${esc(adv.champCode||"CNCMP")})</div><div class="v nf">${adv.rosterCount||0} 队</div><div class="s">${ch.published?"官方已公布":"尚未公布 · 实时监测中"}</div></div>
+    <div class="sc"><div class="l">我的队伍 #${myTeam||"—"}</div><div class="v nf" style="font-size:17px">${esc(myLabel)}</div><div class="s">${esc(mySub)}</div></div>
+    <div class="sc"><div class="l">官方同步时间</div><div class="v nf" style="font-size:17px">${esc(ago(adv.fetchedAt))}</div><div class="s">ftc-api.firstinspires.org</div></div>
+  </div>`;
+
+  let evTable="";
+  if(ev!=="ALL"){
+    const off=E(ev)?.official;
+    const pts=Array.isArray(off?.points)?off.points:[];
+    if(pts.length){
+      const advObj=off?.advancement||{};
+      const stMap={};
+      for(const a of (advObj.advancement||[]))stMap[a.team]=a;
+      let directSlot=0,waitRank=0;
+      const rowsHtml=pts.map((row,i)=>{
+        const p=row.points||[];
+        const st=stMap[row.team];
+        let badgeHtml="";
+        if(st&&!st.declined&&st.status==="FIRST"){
+          directSlot++;
+          badgeHtml=`<span class="adv-pill adv-ok">直通 #${directSlot}</span>`;
+        }else if(st&&!st.declined&&st.status==="ALREADY_ADVANCING"){
+          const prev=(advSourceOf(row.team)||[]).map(x=>x.event).filter(x=>x!==ev);
+          badgeHtml=`<span class="adv-pill adv-skip" title="${prev.length?'已从 '+esc(prev.join(', '))+' 晋级':''}">已晋级 (跳过)</span>`;
+        }else{
+          waitRank++;
+          badgeHtml=`<span class="adv-pill adv-wait">补录 #${waitRank}</span>`;
+        }
+        return `<tr class="${row.team===myTeam?'mine':''}" onclick="openTeam(${row.team})">
+          <td class="c"><span class="rank ${i<3?'g'+(i+1):''}">${i+1}</span></td>
+          <td><div class="tcell">${teamBadge(row.team)}<div style="min-width:0"><span class="tname">${esc(tname(row.team))}</span>${row.team===myTeam?'<span class="my-tag">己队</span>':""}</div></div></td>
+          <td class="r nf"><b>${p[0]??0}</b></td>
+          <td class="r nf">${p[1]??0}</td>
+          <td class="r nf">${p[2]??0}</td>
+          <td class="r nf">${p[3]??0}</td>
+          <td class="r nf">${p[4]??0}</td>
+          <td class="r nf hide-sm">${p[5]!=null?Number(p[5]).toFixed(1):"—"}</td>
+          <td class="c">${badgeHtml}</td>
+        </tr>`;
+      }).join("");
+      evTable=`<div>
+        <div class="h3" style="margin-top:0"><span>${esc(ev)} 官方晋级积分表</span><small>共 ${pts.length} 队 · 官方直通 ${advObj.slots||0} 席 · 同步 ${esc(ago(off?.fetchedAt))}</small></div>
+        <div class="adv-tbl-box"><div class="tw"><table><thead><tr>
+          <th class="c">名次</th><th>队伍</th><th class="r">总分</th><th class="r">评审</th><th class="r">淘汰</th><th class="r">选盟</th><th class="r">排位</th><th class="r hide-sm">场均(无犯)</th><th class="c">官方状态</th>
+        </tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
+      </div>`;
+    }else{
+      evTable=`<div class="insight"><b>${esc(ev)}</b> 暂无官方晋级积分（可能尚未开赛或官方尚未发布）。</div>`;
+    }
+  }
+
+  const gridHtml=sources.length?`<div>
+    <div class="h3" style="margin-top:0"><span>全国各站官方直通总览</span><small>${sources.length} 站 · 点击队号查看档案</small></div>
+    <div class="adv-grid">${sources.map(s=>{
+      const list=s.advancing||[];
+      const has=s.slots>0||list.length>0;
+      return `<div class="adv-card">
+        <div class="adv-card-head">
+          <b class="ecode" style="color:var(--text)">${esc(s.eventCode)}</b>
+          <span class="adv-pill ${has?'adv-ok':'adv-skip'}">${has?`${s.slots} 席直通`:"尚未开赛"}</span>
+        </div>
+        ${list.length?`<div class="adv-chips">${list.map(tn=>`<button class="tchip ${tn===myTeam?'me':''}" onclick="openTeam(${tn})">#${tn}</button>`).join("")}</div>`:`<div class="tsub">${has?"待官方录入":"开赛后自动更新"}</div>`}
+      </div>`;
+    }).join("")}</div>
+  </div>`:"";
+
+  el.innerHTML=`<div class="adv-wrap">${banner}${kpis}${evTable}${gridHtml}</div>`;
+}
+
 function showTip(e,n){const t=$("tip"),q=qs(n)||{};
   t.innerHTML=`<div style="margin-bottom:3px"><b>#${n}</b> ${esc(tname(n))}<div class="tsub">${esc([orgOf(n),info(n).city].filter(Boolean).join(" · "))}</div></div><div class="nf">${S()} OPR <b>${fmt(q.tot?.value)}</b> · A ${fmt(q.auto?.value)} · T ${fmt(q.dc?.value)}</div><div class="tsub">${S()-1} OPR ${fmt(oprP(n))} · ${tier(n).l}</div>`;
   t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";t.style.top=Math.min(e.clientY+14,innerHeight-110)+"px";}
@@ -1091,7 +1268,8 @@ function setDTab(t){dTab=t;writeHash();renderDrawer();$("dBody").scrollTop=0;}
 function renderDrawer(){
   const n=curTeam;if(!n||!team(n).info)return;const inf=info(n),t=tier(n);
   $("dNum").textContent="#"+n;
-  $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}`;
+  const advSrc=advSourceOf(n);
+  $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}${advSrc?.length?` · 官方已直通 (${esc(advSrc.map(x=>x.event).join(", "))})`:""}`;
   $("dName").textContent=inf.name||("Team "+n);
   $("dLoc").textContent=[orgOf(n),inf.city,inf.state,inf.country].filter(Boolean).join(" · ");
   $("dStarBtn").textContent=n===myTeam?"已设己队":"设为己队";$("dStarBtn").classList.toggle("on",n===myTeam);

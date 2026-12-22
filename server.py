@@ -24,12 +24,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
 import analysis
+import first_api
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "ftc_data.json")
 SCOUT_PATH = os.path.join(BASE_DIR, "data", "scouting.json")
 DOSSIER_PATH = os.path.join(BASE_DIR, "data", "dossier.json")
 PICKLIST_PATH = os.path.join(BASE_DIR, "data", "picklist.json")
+ADV_PATH = os.path.join(BASE_DIR, "data", "advancement.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 ROBOT_PUBLIC_DIR = os.path.join(BASE_DIR, "public", "robots")
 ROBOT_UPLOAD_DIR = os.path.join(BASE_DIR, "data", "robots")
@@ -46,6 +48,7 @@ IDLE_EVENT_EVERY = 15 * 60
 LIVE_TEAM_EVERY = 10 * 60
 IDLE_TEAM_EVERY = 60 * 60
 INFO_EVERY = 24 * 3600
+ADV_EVERY = 10 * 60
 
 state_lock = threading.RLock()
 refresh_lock = threading.Lock()
@@ -63,6 +66,8 @@ state = {
     "scouting": {},
     "dossier": {},
     "picklist": {},
+    "advancement": None,
+    "lastAdvFetch": 0,
 }
 
 
@@ -186,9 +191,33 @@ def fetch_event(code, season):
         f_m = ex.submit(get_json, f"/events/{season}/{code}/matches")
         f_a = ex.submit(get_json, f"/events/{season}/{code}/awards")
         wrap = {"event": ev, "teams": f_t.result() or [], "matches": f_m.result() or [], "awards": f_a.result() or []}
+    if first_api.is_enabled():
+        try:
+            off = first_api.fetch_event_official(code, season)
+            if off:
+                wrap["official"] = off
+        except Exception:
+            pass
     wrap["fetchedAt"] = now_iso()
     wrap["meta"] = event_status(wrap)
     return wrap
+
+
+def refresh_advancement(season=None, force=False):
+    if not first_api.is_enabled():
+        return state["advancement"]
+    if not force and state["advancement"] and time.time() - state["lastAdvFetch"] < ADV_EVERY:
+        return state["advancement"]
+    try:
+        ov = first_api.fetch_championship_overview(season or state["config"]["season"])
+        if ov:
+            save_json(ADV_PATH, ov)
+            with state_lock:
+                state["advancement"] = ov
+                state["lastAdvFetch"] = time.time()
+    except Exception as exc:
+        state["lastError"] = f"first_api: {exc}"
+    return state["advancement"]
 
 
 def fetch_team(num, season, existing=None, force_info=False):
@@ -327,6 +356,8 @@ def refresh(codes=None, teams="auto", note="手动刷新"):
         for w in bundle["events"].values():
             w["meta"] = event_status(w)
         recompute_analysis(bundle)
+        if first_api.is_enabled():
+            refresh_advancement(season, force=True)
         bundle["season"] = season
         bundle["updatedAt"] = now_iso()
         save_json(DATA_PATH, bundle)
@@ -355,6 +386,8 @@ def poller():
         time.sleep(5)
     else:
         print("First launch detected: syncing initial event data from FTCScout...", flush=True)
+    if first_api.is_enabled() and (not state["advancement"] or time.time() - state["lastAdvFetch"] > ADV_EVERY):
+        refresh_advancement(force=True)
     while True:
         try:
             with state_lock:
@@ -373,6 +406,8 @@ def poller():
             teams_due = nowt - state["lastTeamFetch"] > team_every
             if due or teams_due:
                 refresh(codes=due or cfg["events"], teams="all" if teams_due else "none", note="自动同步")
+            elif first_api.is_enabled() and nowt - state["lastAdvFetch"] > ADV_EVERY:
+                refresh_advancement(force=True)
         except Exception as exc:
             state["lastError"] = f"poller: {exc}"
         time.sleep(20)
@@ -414,6 +449,7 @@ class Handler(BaseHTTPRequestHandler):
             "refreshing": state["refreshing"],
             "refreshNote": state["refreshNote"],
             "lastError": state["lastError"],
+            "firstApiEnabled": first_api.is_enabled(),
             "serverTime": now_iso(),
         }
 
@@ -511,13 +547,39 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/data":
             with state_lock:
                 b, cfg = state["bundle"], state["config"]
-            payload = {"config": cfg, "scouting": state["scouting"], "dossier": state["dossier"], "picklist": state["picklist"], **self.status_payload()}
+                adv = state["advancement"]
+            payload = {"config": cfg, "scouting": state["scouting"], "dossier": state["dossier"], "picklist": state["picklist"], "advancement": adv, **self.status_payload()}
             if qs.get("since") and qs["since"].replace(" ", "+") == b.get("updatedAt"):
                 payload["changed"] = False
             else:
                 payload["changed"] = True
                 payload["bundle"] = b
             return self.send_json(payload)
+
+        if path == "/api/advancement":
+            if qs.get("refresh") == "1" and first_api.is_enabled():
+                with state_lock:
+                    season = state["config"]["season"]
+                    codes = list(state["bundle"].get("events", {}).keys())
+                refresh_advancement(season, force=True)
+                updated_any = False
+                for c in codes:
+                    try:
+                        off = first_api.fetch_event_official(c, season)
+                    except Exception:
+                        off = None
+                    if off:
+                        with state_lock:
+                            if c in state["bundle"].get("events", {}):
+                                state["bundle"]["events"][c]["official"] = off
+                                updated_any = True
+                if updated_any:
+                    with state_lock:
+                        state["bundle"]["updatedAt"] = now_iso()
+                        save_json(DATA_PATH, state["bundle"])
+            with state_lock:
+                adv = state["advancement"]
+            return self.send_json({"ok": True, "firstApiEnabled": first_api.is_enabled(), "advancement": adv})
 
         if path == "/api/status":
             with state_lock:
@@ -871,6 +933,7 @@ def main():
     state["scouting"] = load_json(SCOUT_PATH, {})
     state["dossier"] = load_json(DOSSIER_PATH, {"teams": {}})
     state["picklist"] = load_json(PICKLIST_PATH, {})
+    state["advancement"] = load_json(ADV_PATH, None)
     recompute_analysis(state["bundle"])
 
     threading.Thread(target=poller, daemon=True).start()
@@ -894,7 +957,8 @@ def main():
         raise SystemExit(1)
 
     lan_note = "  (accessible on LAN)" if args.host == "0.0.0.0" else ""
-    print(f"FTC leaderboard on http://localhost:{args.port}  (http://127.0.0.1:{args.port}){lan_note}  events: {', '.join(cfg['events'])}", flush=True)
+    api_note = "enabled" if first_api.is_enabled() else "disabled"
+    print(f"FTC leaderboard on http://localhost:{args.port}  (http://127.0.0.1:{args.port}){lan_note}  events: {', '.join(cfg['events'])}  |  FIRST API: {api_note}", flush=True)
     if args.open:
         threading.Timer(0.6, lambda: webbrowser.open(f"http://localhost:{args.port}")).start()
     srv.serve_forever()
