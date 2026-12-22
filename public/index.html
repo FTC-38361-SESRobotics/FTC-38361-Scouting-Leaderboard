@@ -331,7 +331,13 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
 .adv-skip{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
 .adv-wait{background:var(--amber-soft);color:var(--amber)}
 .adv-live{background:var(--blue-soft);color:var(--blue)}
-.adv-mini{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--green-soft);color:var(--green);margin-left:5px;vertical-align:1px}
+.adv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0;vertical-align:middle}
+.adv-dot.ok{background:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.2)}
+.adv-dot.wait{background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.22)}
+.adv-skip-ico{display:inline-block;font-weight:800;font-size:13px;color:var(--muted);line-height:1;width:12px;text-align:center;flex-shrink:0}
+.adv-status{display:flex;align-items:center;gap:7px;flex-wrap:wrap;line-height:1.45}
+.adv-hist{font-size:12px;color:var(--muted);white-space:nowrap}
+.adv-hist b{color:var(--text)}
 .adv-tbl-box{border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
 .adv-empty{padding:36px var(--sp-5);text-align:center;color:var(--muted);font-size:13.5px;display:grid;gap:10px;justify-items:center}
 
@@ -822,7 +828,7 @@ function renderTable(el){
     ${rows.map((r,i)=>{const pos=live&&r.rank<999?r.rank:i+1,g=pos<=3?"g"+pos:"",t=tier(r.n),inf=info(r.n),tot=(r.auto||0)+(r.dc||0);
     return `<tr class="${r.n===myTeam?'mine':''}" onclick="openTeam(${r.n})">
       <td class="c"><span class="rank ${g}">${live&&r.rank===999?"—":pos}</span></td>
-      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}${advSourceOf(r.n)?`<span class="adv-mini" title="已从 ${esc(advSourceOf(r.n).map(x=>x.event).join(', '))} 直通国赛">已直通</span>`:""}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px" title="${esc(orgOf(r.n))}">${esc([orgOf(r.n),inf.city,inf.rookieYear].filter(Boolean).join(" · "))}</div></div></div></td>
+      <td><div class="tcell">${teamBadge(r.n)}<div style="min-width:0"><div><span class="tname">${esc(inf.name||"")}</span>${r.n===myTeam?'<span class="my-tag">己队</span>':""}</div><div class="tsub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px" title="${esc(orgOf(r.n))}">${esc([orgOf(r.n),inf.city,inf.rookieYear].filter(Boolean).join(" · "))}</div></div></div></td>
       <td class="hide-sm"><span class="tier ${t.c}">${t.l}</span></td>
       ${live?`<td class="c nf">${r.wins!=null?`<b style="color:var(--green)">${r.wins}</b>-<b style="color:var(--red)">${r.losses}</b>-${r.ties}`:"—"}</td><td class="r nf hide-sm">${fmt(r.rp,2)}</td><td class="r nf"><b>${fmt(r.evOpr)}</b></td>`:""}
       <td><div class="mbar"><div class="track"><div class="fill" style="width:${r.opr!=null?Math.max(3,r.opr/mx*100):0}%"></div></div><span class="v nf">${fmt(r.opr)}</span></div>${r.grank?`<div class="tsub">全球 #${r.grank}</div>`:""}</td>
@@ -1097,6 +1103,40 @@ function renderScatter(el){
     <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Auto OPR →</text><text transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Teleop OPR →</text>${cs}${ls}</svg></div>`;
 }
 
+function evCnName(code){
+  if(!code)return "";
+  let m;
+  if((m=/^CNSHQ(\d+)$/.exec(code)))return `上海 #${m[1]}`;
+  if((m=/^CNHAQ(\d+)$/.exec(code)))return `杭州 #${m[1]}`;
+  if((m=/^CNCHQ(\d+)$/.exec(code)))return `长沙 #${m[1]}`;
+  if((m=/^CNGUQ(\d+)$/.exec(code)))return `广州 #${m[1]}`;
+  if(code==="CNCMP")return "中国区总决赛";
+  return code;
+}
+function evShortTag(code){
+  if(!code)return "";
+  let m;
+  if((m=/^CNSHQ(\d+)$/.exec(code)))return `SH${m[1]}`;
+  if((m=/^CNHAQ(\d+)$/.exec(code)))return `HA${m[1]}`;
+  if((m=/^CNCHQ(\d+)$/.exec(code)))return `CH${m[1]}`;
+  if((m=/^CNGUQ(\d+)$/.exec(code)))return `GU${m[1]}`;
+  return code;
+}
+function ptsSummary(p){
+  if(!p)return "";
+  const total=p[0]??0, parts=[];
+  if(p[1]>=60)parts.push("Inspire#1");
+  else if(p[1]>=30)parts.push("Inspire#2");
+  else if(p[1]>=15)parts.push("Inspire#3");
+  else if(p[1]>0)parts.push(`评审${p[1]}`);
+  if(p[2]>=40)parts.push("冠军");
+  else if(p[2]>=20)parts.push("亚军");
+  else if(p[2]>=10)parts.push("季军");
+  else if(p[2]>=5)parts.push("殿军");
+  if(!parts.length&&p[3]>0)parts.push(`选盟${p[3]}`);
+  return `${total}分`+(parts.length?` · ${parts.slice(0,2).join(" + ")}`:"");
+}
+
 function renderAdvancement(el){
   const adv=advData();
   if(!serverState.firstApiEnabled&&!adv){
@@ -1120,6 +1160,7 @@ function renderAdvancement(el){
   const chDateTxt=chDates.length===2&&chDates[0]!==chDates[1]?`${chDates[0]} ~ ${chDates[1]}`:(chDates[0]||"日期待定");
   const sources=adv.sources||[];
   const doneEvents=sources.filter(s=>s.slots>0||(s.advancing||[]).length>0).length;
+  const seasonPtsMap=adv.teamSeasonPoints||{};
 
   let myLabel="暂未查到";
   let mySub="尚未出现在已追踪赛事官方表中";
@@ -1129,8 +1170,9 @@ function renderAdvancement(el){
     myLabel="已进国赛名单";
     mySub=`官方 ${adv.champCode||"CNCMP"} 名单已收录`;
   }else if(mySrc&&mySrc.length){
-    myLabel=`已直通 (${mySrc.map(x=>x.event).join("/")})`;
-    mySub=`第 ${mySrc.map(x=>x.slot).join("/")} 顺位 · 等待并入国赛名单`;
+    const s0=mySrc[0];
+    myLabel=`已直通 (${evCnName(s0.event)})`;
+    mySub=`第 ${s0.slot}${s0.slots?"/"+s0.slots:""} 顺位 · 等待并入国赛名单`;
   }else if(myTeam){
     let best=null;
     for(const c of codes()){
@@ -1145,7 +1187,8 @@ function renderAdvancement(el){
       for(let i=0;i<=idx;i++){
         const tn=pts[i].team;
         const st=stMap[tn];
-        if(st&&!st.declined&&(st.status==="FIRST"||st.status==="ALREADY_ADVANCING"))continue;
+        const tSrc=advSourceOf(tn)?.[0]||null;
+        if(tSrc||(st&&!st.declined&&(st.status==="FIRST"||st.status==="ALREADY_ADVANCING")))continue;
         waitIdx++;
       }
       const total=pts[idx].points?.[0]??0;
@@ -1184,39 +1227,49 @@ function renderAdvancement(el){
     const pts=Array.isArray(off?.points)?off.points:[];
     if(pts.length){
       const advObj=off?.advancement||{};
+      const slots=advObj.slots||6;
       const stMap={};
       for(const a of (advObj.advancement||[]))stMap[a.team]=a;
       let directSlot=0,waitRank=0;
       const rowsHtml=pts.map((row,i)=>{
         const p=row.points||[];
-        const st=stMap[row.team];
-        let badgeHtml="";
-        if(st&&!st.declined&&st.status==="FIRST"){
+        const st=stMap[row.team]||null;
+        const src=advSourceOf(row.team)?.[0]||null;
+        let statusHtml="";
+        if((src&&src.event===ev)||(st&&!st.declined&&st.status==="FIRST"&&(!src||src.event===ev))){
           directSlot++;
-          badgeHtml=`<span class="adv-pill adv-ok">直通 #${directSlot}</span>`;
-        }else if(st&&!st.declined&&st.status==="ALREADY_ADVANCING"){
-          const prev=(advSourceOf(row.team)||[]).map(x=>x.event).filter(x=>x!==ev);
-          badgeHtml=`<span class="adv-pill adv-skip" title="${prev.length?'已从 '+esc(prev.join(', '))+' 晋级':''}">已晋级 (跳过)</span>`;
+          const sl=(src&&src.event===ev&&src.slot)?src.slot:directSlot;
+          statusHtml=`<div class="adv-status"><span class="adv-dot ok"></span><b>${esc(evCnName(ev))} (${esc(ev)}) 直通 #${sl}/${slots}</b><span class="tsub">(${esc(ptsSummary(p))})</span></div>`;
+        }else if((src&&src.event!==ev)||(st&&!st.declined&&st.status==="ALREADY_ADVANCING")){
+          const fromTxt=src?`${esc(evCnName(src.event))} (${esc(src.event)})`:"前站";
+          const slotTxt=(src&&src.slot&&src.slots)?` #${src.slot}/${src.slots}`:"";
+          const ptsTxt=(src&&src.points!=null)?`${src.points}分 · 跳过`:"跳过";
+          statusHtml=`<div class="adv-status"><span class="adv-skip-ico">»</span><span><b>${fromTxt} 已直通${slotTxt}</b></span><span class="tsub">(${esc(ptsTxt)})</span></div>`;
         }else{
           waitRank++;
-          badgeHtml=`<span class="adv-pill adv-wait">补录 #${waitRank}</span>`;
+          if(waitRank<=2){
+            statusHtml=`<div class="adv-status"><span class="adv-dot wait"></span><b style="color:var(--amber)">${esc(evCnName(ev))} 补录 #${waitRank}/2</b><span class="tsub">(若每场补录 2 队)</span></div>`;
+          }else{
+            statusHtml=`<div class="adv-status"><span class="tsub">未直通 · 补录第 ${waitRank} 顺位</span></div>`;
+          }
         }
+        const histList=seasonPtsMap[String(row.team)]||[];
+        const histHtml=histList.length
+          ?histList.map(h=>h.event===ev?`<b>${esc(evShortTag(h.event))}(${h.points})</b>`:`${esc(evShortTag(h.event))}(${h.points})`).join(" · ")
+          :"—";
+        const tip=`评审 ${p[1]??0} · 淘汰 ${p[2]??0} · 选盟 ${p[3]??0} · 排位 ${p[4]??0} · 场均无犯 ${p[5]!=null?Number(p[5]).toFixed(1):"—"}`;
         return `<tr class="${row.team===myTeam?'mine':''}" onclick="openTeam(${row.team})">
           <td class="c"><span class="rank ${i<3?'g'+(i+1):''}">${i+1}</span></td>
           <td><div class="tcell">${teamBadge(row.team)}<div style="min-width:0"><span class="tname">${esc(tname(row.team))}</span>${row.team===myTeam?'<span class="my-tag">己队</span>':""}</div></div></td>
-          <td class="r nf"><b>${p[0]??0}</b></td>
-          <td class="r nf">${p[1]??0}</td>
-          <td class="r nf">${p[2]??0}</td>
-          <td class="r nf">${p[3]??0}</td>
-          <td class="r nf">${p[4]??0}</td>
-          <td class="r nf hide-sm">${p[5]!=null?Number(p[5]).toFixed(1):"—"}</td>
-          <td class="c">${badgeHtml}</td>
+          <td class="c nf" title="${esc(tip)}"><b>${p[0]??0}</b><div class="tsub">评${p[1]??0} 淘${p[2]??0} 盟${p[3]??0} 排${p[4]??0}</div></td>
+          <td>${statusHtml}</td>
+          <td class="adv-hist nf hide-sm">${histHtml}</td>
         </tr>`;
       }).join("");
       evTable=`<div>
-        <div class="h3" style="margin-top:0"><span>${esc(ev)} 官方晋级积分表</span><small>共 ${pts.length} 队 · 官方直通 ${advObj.slots||0} 席 · 同步 ${esc(ago(off?.fetchedAt))}</small></div>
+        <div class="h3" style="margin-top:0"><span>${esc(evCnName(ev))} (${esc(ev)}) 晋级情况总表</span><small>共 ${pts.length} 队 · 官方直通 ${slots} 席 · 按前 8 站时间顺序去重顺延 · 同步 ${esc(ago(off?.fetchedAt))}</small></div>
         <div class="adv-tbl-box"><div class="tw"><table><thead><tr>
-          <th class="c">名次</th><th>队伍</th><th class="r">总分</th><th class="r">评审</th><th class="r">淘汰</th><th class="r">选盟</th><th class="r">排位</th><th class="r hide-sm">场均(无犯)</th><th class="c">官方状态</th>
+          <th class="c">名次</th><th>队伍</th><th class="c">总分</th><th>晋级情况 &amp; 晋级场次</th><th class="hide-sm">本季全部参赛站次（积分）</th>
         </tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
       </div>`;
     }else{
@@ -1231,7 +1284,7 @@ function renderAdvancement(el){
       const has=s.slots>0||list.length>0;
       return `<div class="adv-card">
         <div class="adv-card-head">
-          <b class="ecode" style="color:var(--text)">${esc(s.eventCode)}</b>
+          <b class="ecode" style="color:var(--text)">${esc(evCnName(s.eventCode))} <span class="tsub">${esc(s.eventCode)}</span></b>
           <span class="adv-pill ${has?'adv-ok':'adv-skip'}">${has?`${s.slots} 席直通`:"尚未开赛"}</span>
         </div>
         ${list.length?`<div class="adv-chips">${list.map(tn=>`<button class="tchip ${tn===myTeam?'me':''}" onclick="openTeam(${tn})">#${tn}</button>`).join("")}</div>`:`<div class="tsub">${has?"待官方录入":"开赛后自动更新"}</div>`}
@@ -1268,8 +1321,7 @@ function setDTab(t){dTab=t;writeHash();renderDrawer();$("dBody").scrollTop=0;}
 function renderDrawer(){
   const n=curTeam;if(!n||!team(n).info)return;const inf=info(n),t=tier(n);
   $("dNum").textContent="#"+n;
-  const advSrc=advSourceOf(n);
-  $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}${advSrc?.length?` · 官方已直通 (${esc(advSrc.map(x=>x.event).join(", "))})`:""}`;
+  $("dMeta").innerHTML=`${t.l}${inf.rookieYear?" · 首秀 "+inf.rookieYear:""}${!D.teams[String(n)]?" · 外部队伍":""}`;
   $("dName").textContent=inf.name||("Team "+n);
   $("dLoc").textContent=[orgOf(n),inf.city,inf.state,inf.country].filter(Boolean).join(" · ");
   $("dStarBtn").textContent=n===myTeam?"已设己队":"设为己队";$("dStarBtn").classList.toggle("on",n===myTeam);

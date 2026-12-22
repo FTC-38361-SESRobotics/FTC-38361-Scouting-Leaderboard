@@ -188,34 +188,92 @@ def fetch_championship_overview(season, champ_code=None):
                     roster_set.add(int(t["teamNumber"]))
     roster_teams = sorted(roster_set)
 
+    src_list = src_res if isinstance(src_res, list) else []
+    active_codes = [s.get("advancedFrom") for s in src_list if s.get("advancedFrom") and int(s.get("slots") or 0) > 0]
+    pts_by_event = {}
+    if active_codes:
+        with ThreadPoolExecutor(4) as ex:
+            futs = {c: ex.submit(_safe_get, f"/v2.0/{season}/advancement/{c}/points") for c in active_codes}
+            for c, f in futs.items():
+                res = f.result()
+                pts_by_event[c] = res if isinstance(res, list) else []
+
+    team_season_points = {}
+    already_adv = {}
     sources = []
     team_adv_source = {}
     raw_adv_count = 0
     total_slots = 0
 
-    src_list = src_res if isinstance(src_res, list) else []
     for s in src_list:
         ev_code = s.get("advancedFrom")
         if not ev_code:
             continue
         slots = int(s.get("slots") or 0)
         adv_items = s.get("advancement") or []
-        advancing = []
-        declined = []
-        for x in adv_items:
-            tn = x.get("team")
+        declined_set = {int(x["team"]) for x in adv_items if x.get("team") is not None and x.get("declined")}
+        declined = sorted(declined_set)
+        pts_list = pts_by_event.get(ev_code) or []
+
+        for idx, row in enumerate(pts_list, 1):
+            tn = row.get("team")
             if tn is None:
                 continue
-            tn_int = int(tn)
-            if x.get("declined"):
-                declined.append(tn_int)
-            elif x.get("status") == "FIRST":
+            p = row.get("points") or []
+            team_season_points.setdefault(str(int(tn)), []).append({
+                "event": ev_code,
+                "points": p[0] if len(p) > 0 else 0,
+                "rank": idx,
+                "judging": p[1] if len(p) > 1 else 0,
+                "playoff": p[2] if len(p) > 2 else 0,
+                "selection": p[3] if len(p) > 3 else 0,
+                "qual": p[4] if len(p) > 4 else 0,
+            })
+
+        advancing = []
+        if slots > 0 and pts_list:
+            for row in pts_list:
+                tn = row.get("team")
+                if tn is None:
+                    continue
+                tn_int = int(tn)
+                if tn_int in declined_set or tn_int in already_adv:
+                    continue
+                p = row.get("points") or []
+                slot_idx = len(advancing) + 1
                 advancing.append(tn_int)
-                team_adv_source.setdefault(str(tn_int), []).append({
+                already_adv[tn_int] = {
                     "event": ev_code,
-                    "slot": x.get("slot"),
+                    "slot": slot_idx,
+                    "slots": slots,
+                    "points": p[0] if len(p) > 0 else 0,
+                    "judging": p[1] if len(p) > 1 else 0,
+                    "playoff": p[2] if len(p) > 2 else 0,
+                    "selection": p[3] if len(p) > 3 else 0,
+                    "qual": p[4] if len(p) > 4 else 0,
+                }
+                if len(advancing) >= slots:
+                    break
+        elif slots > 0:
+            for x in adv_items:
+                tn = x.get("team")
+                if tn is None or x.get("declined") or x.get("status") != "FIRST":
+                    continue
+                tn_int = int(tn)
+                if tn_int in already_adv:
+                    continue
+                slot_idx = len(advancing) + 1
+                advancing.append(tn_int)
+                already_adv[tn_int] = {
+                    "event": ev_code,
+                    "slot": slot_idx,
+                    "slots": slots,
+                    "points": None,
                     "criteria": x.get("criteria"),
-                })
+                }
+                if len(advancing) >= slots:
+                    break
+
         raw_adv_count += len(advancing)
         total_slots += slots
         sources.append({
@@ -226,6 +284,9 @@ def fetch_championship_overview(season, champ_code=None):
             "raw": adv_items,
         })
 
+    for tn_int, entry in already_adv.items():
+        team_adv_source[str(tn_int)] = [entry]
+
     return {
         "season": season,
         "champCode": champ_code,
@@ -234,7 +295,8 @@ def fetch_championship_overview(season, champ_code=None):
         "rosterCount": len(roster_teams),
         "sources": sources,
         "teamAdvSource": team_adv_source,
-        "uniqueAdvancedTeams": sorted(int(k) for k in team_adv_source),
+        "teamSeasonPoints": team_season_points,
+        "uniqueAdvancedTeams": sorted(already_adv.keys()),
         "rawAdvancedCount": raw_adv_count,
         "totalSlots": total_slots,
         "fetchedAt": _now_iso(),
