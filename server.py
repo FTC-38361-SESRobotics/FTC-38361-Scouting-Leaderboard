@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 
 import analysis
+import archive_replays
 import first_api
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +50,7 @@ LIVE_TEAM_EVERY = 10 * 60
 IDLE_TEAM_EVERY = 60 * 60
 INFO_EVERY = 24 * 3600
 ADV_EVERY = 10 * 60
+ARCHIVE_EVERY = 60
 
 state_lock = threading.RLock()
 refresh_lock = threading.Lock()
@@ -68,6 +70,7 @@ state = {
     "picklist": {},
     "advancement": None,
     "lastAdvFetch": 0,
+    "lastArchiveCheck": 0,
 }
 
 
@@ -408,6 +411,10 @@ def poller():
                 refresh(codes=due or cfg["events"], teams="all" if teams_due else "none", note="自动同步")
             elif first_api.is_enabled() and nowt - state["lastAdvFetch"] > ADV_EVERY:
                 refresh_advancement(force=True)
+            if nowt - state["lastArchiveCheck"] > ARCHIVE_EVERY:
+                state["lastArchiveCheck"] = nowt
+                if archive_replays.get_backup_dir():
+                    threading.Thread(target=archive_replays.sync_once, daemon=True).start()
         except Exception as exc:
             state["lastError"] = f"poller: {exc}"
         time.sleep(20)
@@ -530,6 +537,12 @@ class Handler(BaseHTTPRequestHandler):
                         "bytes": os.path.getsize(fp),
                     }
             return self.send_json({"ok": True, "replays": out})
+
+        if method == "GET" and path == "/api/replays/archive":
+            if qs.get("run") == "1" and archive_replays.get_backup_dir():
+                threading.Thread(target=archive_replays.sync_once, daemon=True).start()
+                return self.send_json({"ok": True, "triggered": True, "status": archive_replays.get_last_status()})
+            return self.send_json({"ok": True, "status": archive_replays.get_last_status()})
 
         if method == "GET" and path.startswith("/robots/"):
             fname = os.path.basename(urllib.parse.unquote(path[len("/robots/"):]))

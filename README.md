@@ -85,6 +85,24 @@ FTC_CHAMP_CODE=CNCMP
 
 3. 重启服务后，控制台会显示 `FIRST API: enabled`，页面将自动启用双源模式并在 **「晋级与国赛」** 标签页实时同步官方数据。
 
+## 可选：录像自动转存到外接硬盘（只复制不删除）
+
+下载或录制的比赛回放仍优先保存在 `data/replays/`。如需在外接硬盘插入时自动增量备份过去（不改动 `data/replays/` 原件，拔盘自动跳过、写入 `.part` 校验后再重命名防断连损坏）：
+
+1. 在本地 `.env` 中添加（留空或未配置则不启用）：
+
+```dotenv
+FTC_REPLAY_BACKUP_DIR=E:\ftc-replays
+```
+
+2. 重启 `server.py` 后，后台每 60 秒自动检查硬盘是否插入并增量复制新录像；也可手动执行：
+
+```bash
+python archive_replays.py
+```
+
+或访问 `/api/replays/archive` 查看备份状态。
+
 ## 本地调试与常见问题
 
 - **首次启动等待**：仓库不附带实时缓存 `data/ftc_data.json`，首次启动会立即从 `api.ftcscout.org` 拉取赛事与队伍数据，通常需 **10–20 秒**；网页右上角显示同步状态，完成后自动刷新。
