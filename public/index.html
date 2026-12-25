@@ -341,6 +341,35 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
 .adv-tbl-box{border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
 .adv-empty{padding:36px var(--sp-5);text-align:center;color:var(--muted);font-size:13.5px;display:grid;gap:10px;justify-items:center}
 
+/* BIOBUZZ Auto-Route Visualizer */
+.auto-viz{border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);padding:var(--sp-3);margin-bottom:var(--sp-3)}
+.av-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.av-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--text)}
+.av-sides{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--surface)}
+.av-side-btn{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;padding:4px 9px;cursor:pointer;transition:background .12s,color .12s}
+.av-side-btn.on.red{background:var(--red-soft);color:var(--red)}
+.av-side-btn.on.blue{background:var(--blue-soft);color:var(--blue)}
+.av-body{display:grid;grid-template-columns:minmax(220px,256px) 1fr;gap:var(--sp-3);align-items:start}
+.av-map{width:100%;max-width:256px;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+.av-map svg{display:block;width:100%;height:auto}
+.av-steps{display:grid;gap:6px}
+.av-step{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;line-height:1.45}
+.av-num{width:19px;height:19px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;margin-top:1px}
+.av-step b{color:var(--text);display:block;font-size:12px;margin-bottom:1px}
+.av-step span{color:var(--muted)}
+.av-kpis{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.av-raw{margin-top:8px;font-size:11.5px;color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:7px;padding:6px 10px}
+.av-raw summary{cursor:pointer;font-weight:600;color:var(--text2);user-select:none}
+.av-raw div{margin-top:5px;white-space:pre-wrap;line-height:1.5;color:var(--text2)}
+.mc-auto-sec{margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface2)}
+.mc-auto-sec summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text);user-select:none}
+.mc-auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin-top:10px}
+.mc-auto-card{border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:8px;display:grid;grid-template-columns:108px 1fr;gap:10px;align-items:center}
+.mc-auto-card.red{border-left:3px solid var(--red)}
+.mc-auto-card.blue{border-left:3px solid var(--blue)}
+.mc-auto-svg{width:108px;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--surface2)}
+.mc-auto-svg svg{display:block;width:100%;height:auto}
+
 /* Tablet breakpoint */
 @media(max-width:960px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -422,6 +451,9 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
   .cmp-heads{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:var(--sp-2)}
   .metric-row{grid-template-columns:84px 1fr;gap:var(--sp-2)}
   .rp-form{grid-template-columns:1fr}
+  .av-body{grid-template-columns:1fr}
+  .av-map{margin:0 auto}
+  .mc-auto-grid{grid-template-columns:1fr}
   .tray{bottom:calc(10px + env(safe-area-inset-bottom));padding:var(--sp-2) 10px;gap:var(--sp-2);width:calc(100vw - 20px);justify-content:center}
   .lightbox{padding:var(--sp-3)}
   .lightbox .cap{max-width:calc(100vw - 24px);text-align:center;font-size:12px}
@@ -949,10 +981,26 @@ function openMatchCard(code,matchId){
 
   const rp=replayOf(code,matchId);
   const rpHtml=rp?`<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface2)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px">▶ 本场直播录像 (${(rp.bytes/1e6).toFixed(1)} MB · 1080p MP4)</b><a class="btn btn-ghost btn-sm" href="${esc(mediaUrl(rp.url))}" target="_blank">下载 / 新窗口</a></div><video id="mcVideo" controls playsinline preload="metadata" style="width:100%;max-height:420px;border-radius:8px;background:#000" src="${esc(mediaUrl(rp.url))}"></video></div>`:"";
+  const mcAutoCard=(t,side)=>{
+    const rt=parseAutoRoute(t.teamNumber,side);
+    const tipTxt=rt.immobile?"原地未动":rt.hives>0?`${rt.hives} 翻自动`:"无翻筐";
+    const parkTxt=rt.immobile?"无离墙/停":`离墙${rt.leave?"✓":"✗"} · 停${rt.park?"✓":"✗"}`;
+    return `<div class="mc-auto-card ${side}">
+      <div class="mc-auto-svg">${autoFieldSVG(rt,true)}</div>
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">${teamBadge(t.teamNumber)}<b style="font-size:12px;color:${side==='red'?'var(--red)':'var(--blue)'}">${side==='red'?'红':'蓝'}${t.station==="One"?"1":"2"}</b></div>
+        <div style="font-size:12px;font-weight:700;margin-top:4px;color:var(--text)">${tipTxt}</div>
+        <div class="tsub">${parkTxt}</div>
+        <div class="tsub" style="margin-top:2px">${rt.source==="scout"?"实测解析":rt.source==="stats"?"数据推演":"暂无数据"}</div>
+      </div>
+    </div>`;
+  };
+  const autoPreview=`<details class="mc-auto-sec" open><summary>本场 4 队自动路线预览（红方左 · 蓝方右 · 点击可折叠）</summary><div class="mc-auto-grid">${red.map(t=>mcAutoCard(t,"red")).join("")}${blue.map(t=>mcAutoCard(t,"blue")).join("")}</div></details>`;
+
   $("mcBody").innerHTML=`${banner}${rpHtml}${brief}<div class="mc-grid">
     <div class="mc-col red"><div class="mc-col-h"><span style="color:var(--red)">红方 2 队${mySide==="Red"?"（我方同盟）":""}</span><span class="tsub nf">合计 OPR ${fmt(p.pr,0)}</span></div>${red.map(renderUnit).join("")}</div>
     <div class="mc-col blue"><div class="mc-col-h"><span style="color:var(--blue)">蓝方 2 队${mySide==="Blue"?"（我方同盟）":""}</span><span class="tsub nf">合计 OPR ${fmt(p.pb,0)}</span></div>${blue.map(renderUnit).join("")}</div>
-  </div>`;
+  </div>${autoPreview}`;
   $("matchModal").classList.add("open");
 }
 function closeMatchCard(){const v=$("mcVideo");if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(e){}}$("matchModal").classList.remove("open");}
@@ -1371,10 +1419,214 @@ function drawerOverview(n){
   <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="https://ftcscout.org/teams/${n}" target="_blank">FTCScout ↗</a><a class="btn btn-ghost btn-sm" href="https://ftc-events.firstinspires.org/${S()}/team/${n}" target="_blank">FIRST Events ↗</a></div>`;
 }
 
+let autoVizSide={};
+let _avUid=0;
+function setAutoVizSide(n,side){autoVizSide[n]=side;if(curTeam===n)renderDrawer();}
+
+function parseAutoRoute(n,forceSide){
+  const la=latestAutoDesc(n), dos=dossierOf(n), pit=pitOf(n), raw=AN(n)?.raw||{};
+  const laTxt=(la?.autoDesc||"").trim(), dosTxt=(dos?.autoNotes||"").trim();
+  const rawText=laTxt||dosTxt;
+  const isPlaceholder=/^(暂无|2026\s*暂无)/.test(rawText);
+  const source=(rawText&&!isPlaceholder)?"scout":(raw.autoOpr!=null||raw.leaveRate!=null)?"stats":"none";
+  const side=forceSide||autoVizSide[n]||(/\[蓝\]|蓝侧|蓝角|蓝壁|蓝右|蓝远|蓝Hive/i.test(rawText)?"blue":"red");
+  const immobile=/原地未动|几乎原地|静止未动|全程静止|自动没动/.test(rawText);
+
+  let startPos="near";
+  if(/远端|远左|远右|后排|篮下/.test(rawText))startPos="far";
+  else if(/左下红角|右下蓝角|红角|蓝角/.test(rawText))startPos="corner";
+  else if(/正中底墙|前景正中|中线/.test(rawText))startPos="mid";
+
+  let hives=0;
+  if(immobile||/0\s*Hive|仅停靠|不怎么打翻转|Leave\s*and\s*park/i.test(rawText))hives=0;
+  else if(/3\s*Hive|3Tip|3\s*翻/i.test(rawText))hives=3;
+  else if(/2\s*Hive|2Tip|2\s*翻|连翻\s*2|Hive#2|二射翻/i.test(rawText))hives=2;
+  else if(/1\s*Hive|1Tip|1\s*翻|Hive#1|翻筐/i.test(rawText))hives=1;
+  else if((pit.autoBalls||"").includes("2"))hives=2;
+  else if((pit.autoBalls||"").includes("1"))hives=1;
+  else if((raw.autoHiveOpr??0)>=30||(raw.autoOpr??0)>=34)hives=2;
+  else if((raw.autoHiveOpr??0)>=10||(raw.autoOpr??0)>=16)hives=1;
+
+  let sweep="none";
+  if(!immobile){
+    if(/左角扫|右角扫|红角扫|蓝角扫|角黄球区/.test(rawText))sweep="corner";
+    else if(/左扫|右扫|红壁|蓝壁|左壁|右壁|红墙|蓝墙|底边捡球/.test(rawText))sweep="wall";
+    else if(/中场扫|中左扫|中右扫|向右扫|前排扫|中线/.test(rawText))sweep="mid";
+    else if(hives>=2)sweep="wall";
+    else if(hives===1&&/扫球|捡球|取球|二射/.test(rawText))sweep="wall";
+  }
+
+  const secondShot=!immobile&&(hives>=2||/二射|二轮|补射|未翻第2/.test(rawText));
+  const leave=!immobile&&(/离墙✓|双离墙|双3\/5|L=3/.test(rawText)?true:/离墙✗|未离墙|L=0\/0/.test(rawText)?false:((raw.leaveRate??0)>=0.5||hives>0));
+  const park=!immobile&&(/稳停|回停|停泊✓|双自动停泊|双3\/5|AP=5/.test(rawText)?true:/停泊✗|未停|未自动停|AP=0\/0|停线外/.test(rawText)?false:((raw.autoParkRate??0)>=0.5));
+
+  return{side,source,immobile,startPos,hives,sweep,secondShot,leave,park,rawText,author:la?.author,ts:la?.ts,autoOpr:raw.autoOpr,leaveRate:raw.leaveRate,autoParkRate:raw.autoParkRate};
+}
+
+function autoFieldSVG(rt,compact){
+  const uid=++_avUid;
+  const isBlue=rt.side==="blue";
+  const col=isBlue?"#3b82f6":"#ef4444";
+  const colSoft=isBlue?"rgba(59,130,246,.22)":"rgba(239,68,68,.22)";
+  const mir=(x,y)=>isBlue?[360-x,360-y]:[x,y];
+  const pt=p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const qc=(a,c,b)=>`M${pt(a)} Q${pt(c)} ${pt(b)}`;
+
+  // Canonical Red waypoints (BIOBUZZ Figure 10-2, 6x6 tiles x=24..336 y=24..336)
+  const Smap={far:[48,102],corner:[56,284],mid:[118,302],near:[86,266]};
+  const S=mir(...(Smap[rt.startPos]||Smap.near));
+  const P1=mir(108,198);
+  const H1=mir(158,176);
+  const H2=mir(158,196);
+  const SWmap={corner:[56,282],wall:[54,192],mid:[122,248]};
+  const P2=mir(...(SWmap[rt.sweep]||SWmap.wall));
+  const P3=mir(112,168);
+  const PE=mir(...(rt.park?[50,102]:[106,232]));
+
+  let grid="";
+  for(let i=1;i<6;i++){
+    const v=24+i*52;
+    grid+=`<line x1="${v}" y1="24" x2="${v}" y2="336" stroke="#94a3b8" stroke-opacity=".22" stroke-width="1"/>`;
+    grid+=`<line x1="24" y1="${v}" x2="336" y2="${v}" stroke="#94a3b8" stroke-opacity=".22" stroke-width="1"/>`;
+  }
+
+  let paths="";
+  if(rt.source==="none"){
+    paths=`<text x="180" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#64748b">暂无自动数据</text>`;
+  }else if(rt.immobile){
+    const lblY=S[1]>220?S[1]-26:S[1]+30;
+    paths=`<circle cx="${S[0]}" cy="${S[1]}" r="18" fill="${colSoft}" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="${S[0]}" y="${S[1]+5}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">S</text>
+      ${compact?"":`<rect x="${S[0]-32}" y="${lblY-11}" width="64" height="18" rx="9" fill="#0f172a" opacity=".82"/><text x="${S[0]}" y="${lblY+2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">原地未动</text>`}`;
+  }else{
+    const mk=(id,fill)=>`<marker id="${id}" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="${fill}"/></marker>`;
+    const arw=`av-a-${uid}`, arwS=`av-s-${uid}`;
+    let defs=`<defs>${mk(arw,col)}${mk(arwS,"#f59e0b")}</defs>`;
+    let drw="", badg="", last=S;
+    const stepDot=(p,num,bg)=>{
+      if(compact)return `<circle cx="${p[0]}" cy="${p[1]}" r="7.5" fill="${bg}" stroke="#fff" stroke-width="1.5"/>`;
+      return `<circle cx="${p[0]}" cy="${p[1]}" r="9.5" fill="${bg}" stroke="#fff" stroke-width="1.8"/><text x="${p[0]}" y="${p[1]+3.5}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${num}</text>`;
+    };
+
+    if(rt.hives>0){
+      const c1=mir(90,236);
+      drw+=`<path d="${qc(last,c1,P1)}" fill="none" stroke="${col}" stroke-width="${compact?3.2:3.6}" stroke-linecap="round" marker-end="url(#${arw})"/>`;
+      const sc1=mir(136,162);
+      drw+=`<path d="${qc(P1,sc1,H1)}" fill="none" stroke="#f59e0b" stroke-width="${compact?2.4:2.8}" stroke-dasharray="5 3" marker-end="url(#${arwS})"/>`;
+      const t1=mir(134,154);
+      badg+=`<rect x="${t1[0]-14}" y="${t1[1]-9}" width="28" height="16" rx="8" fill="#f59e0b"/><text x="${t1[0]}" y="${t1[1]+2.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">1翻</text>`;
+      badg+=stepDot(P1,"1",col);
+      last=P1;
+    }else if(rt.leave){
+      const cL=mir(98,214);
+      drw+=`<path d="${qc(last,cL,P1)}" fill="none" stroke="${col}" stroke-width="${compact?3:3.4}" stroke-linecap="round" marker-end="url(#${arw})"/>`;
+      badg+=stepDot(P1,"1",col);
+      last=P1;
+    }
+
+    if(rt.sweep!=="none"){
+      const c2=mir(76,240);
+      drw+=`<path d="${qc(last,c2,P2)}" fill="none" stroke="${col}" stroke-width="${compact?2.8:3.2}" stroke-linecap="round" stroke-dasharray="6 3" marker-end="url(#${arw})"/>`;
+      badg+=stepDot(P2,"2","#0ea5e9");
+      last=P2;
+    }
+
+    if(rt.secondShot){
+      const c3=mir(82,168);
+      drw+=`<path d="${qc(last,c3,P3)}" fill="none" stroke="${col}" stroke-width="${compact?2.8:3.2}" stroke-linecap="round" marker-end="url(#${arw})"/>`;
+      const sc2=mir(138,186);
+      const hit=rt.hives>=2;
+      drw+=`<path d="${qc(P3,sc2,H2)}" fill="none" stroke="${hit?'#f59e0b':'#94a3b8'}" stroke-width="${compact?2.2:2.6}" stroke-dasharray="4 3" marker-end="url(#${arwS})"/>`;
+      const t2=mir(136,210);
+      badg+=`<rect x="${t2[0]-15}" y="${t2[1]-8}" width="30" height="16" rx="8" fill="${hit?'#d97706':'#64748b'}"/><text x="${t2[0]}" y="${t2[1]+3}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${hit?'2翻':'二射'}</text>`;
+      badg+=stepDot(P3,"3",hit?"#f59e0b":"#64748b");
+      last=P3;
+    }
+
+    const cE=mir(66,144);
+    drw+=`<path d="${qc(last,cE,PE)}" fill="none" stroke="${rt.park?'#10b981':'#64748b'}" stroke-width="${compact?2.8:3.2}" stroke-linecap="round" marker-end="url(#${arw})"/>`;
+
+    // Start marker S
+    badg+=`<circle cx="${S[0]}" cy="${S[1]}" r="${compact?9:11}" fill="#fff" stroke="${col}" stroke-width="2.5"/><text x="${S[0]}" y="${S[1]+3.5}" text-anchor="middle" font-size="${compact?9.5:11}" font-weight="800" fill="${col}">S</text>`;
+    // End marker P✓ / ✗
+    badg+=`<circle cx="${PE[0]}" cy="${PE[1]}" r="${compact?9.5:12}" fill="${rt.park?'#10b981':'#64748b'}" stroke="#fff" stroke-width="2"/><text x="${PE[0]}" y="${PE[1]+3.5}" text-anchor="middle" font-size="${compact?9:10.5}" font-weight="800" fill="#fff">${rt.park?'P✓':'✗'}</text>`;
+    paths=defs+drw+badg;
+  }
+
+  return `<svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BIOBUZZ 自动路线图">
+    <rect x="0" y="0" width="360" height="360" fill="var(--surface)"/>
+    <rect x="24" y="24" width="312" height="312" rx="4" fill="#64748b" fill-opacity=".09" stroke="#64748b" stroke-width="2.5"/>
+    ${grid}
+    <line x1="180" y1="24" x2="180" y2="336" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 5" opacity=".6"/>
+    <!-- Alliance Walls -->
+    <line x1="24" y1="24" x2="24" y2="336" stroke="#ef4444" stroke-width="5"/>
+    <line x1="336" y1="24" x2="336" y2="336" stroke="#3b82f6" stroke-width="5"/>
+    <!-- Loading / Park Zones (Figure 10-2) -->
+    <rect x="26" y="76" width="50" height="52" fill="#ef4444" fill-opacity=".18" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <rect x="284" y="232" width="50" height="52" fill="#3b82f6" fill-opacity=".18" stroke="#3b82f6" stroke-width="1.6" stroke-dasharray="4 2"/>
+    ${compact?"":`<text x="51" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#dc2626">停泊区</text><text x="309" y="262" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">停泊区</text>`}
+    <!-- Gardens -->
+    <rect x="26" y="310" width="50" height="24" rx="3" fill="#ef4444" fill-opacity=".15" stroke="#ef4444" stroke-width="1.2"/>
+    <rect x="284" y="26" width="50" height="24" rx="3" fill="#3b82f6" fill-opacity=".15" stroke="#3b82f6" stroke-width="1.2"/>
+    <!-- 4 Flowers -->
+    ${[[128,32],[32,232],[328,128],[232,328]].map(([fx,fy])=>`<circle cx="${fx}" cy="${fy}" r="6.5" fill="#22c55e" stroke="#fff" stroke-width="1.4"/><circle cx="${fx}" cy="${fy}" r="2.8" fill="#facc15"/>`).join("")}
+    <!-- Central Hive -->
+    <rect x="144" y="138" width="32" height="84" rx="4" fill="#ef4444" fill-opacity=".86" stroke="#fff" stroke-width="1.5"/>
+    <rect x="184" y="138" width="32" height="84" rx="4" fill="#3b82f6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"/>
+    <text x="160" y="183" text-anchor="middle" font-size="${compact?8:9.5}" font-weight="800" fill="#fff">红</text>
+    <text x="200" y="183" text-anchor="middle" font-size="${compact?8:9.5}" font-weight="800" fill="#fff">蓝</text>
+    ${compact?"":`<text x="24" y="16" font-size="10.5" font-weight="800" fill="#ef4444">红方半场</text><text x="336" y="16" text-anchor="end" font-size="10.5" font-weight="800" fill="#3b82f6">蓝方半场</text><text x="180" y="352" text-anchor="middle" font-size="9.5" fill="#64748b">● 绿圆=Flower · 红/蓝块=Hive · 虚线黄弧=射球</text>`}
+    ${paths}
+  </svg>`;
+}
+
+function renderAutoVizCard(n){
+  const rt=parseAutoRoute(n);
+  const srcPill=rt.source==="scout"?`<span class="adv-pill adv-ok">实测解析</span>`:rt.source==="stats"?`<span class="adv-pill adv-wait">数据推演</span>`:`<span class="adv-pill adv-skip">暂无数据</span>`;
+  const sideLabel=rt.side==="blue"?"蓝方":"红方";
+  const startTxt={far:`${sideLabel}停泊区/远端起步`,corner:`${sideLabel}角落底线起步`,mid:`${sideLabel}中前线起步`,near:`${sideLabel}翼侧起步`}[rt.startPos];
+  const sweepTxt={corner:`去${sideLabel}角落扫黄球`,wall:`沿${sideLabel}壁扫球补弹`,mid:`去中前场扫球`,none:"无额外扫球动作"}[rt.sweep];
+  const steps=[];
+  if(rt.source==="none"){
+    steps.push(["—","#94a3b8","暂未采集自动路线","比赛当天录制或 Pit 访谈后将自动生成可视化路线图。"]);
+  }else if(rt.immobile){
+    steps.push(["S","#ef4444","原地未动 / 未离开墙体","记录显示该车在自动阶段几乎没有移动（注意赛前是否已修复程序）。"]);
+    steps.push(["!","#64748b","无翻筐与停泊得分","若为突发故障请结合多场战绩复核。"]);
+  }else{
+    steps.push(["1",rt.side==="blue"?"#3b82f6":"#ef4444",`起步：${startTxt}`,rt.leave?"自动离墙 ✓ (+3 分)":"未明确离墙或仅微动"]);
+    steps.push(["2",rt.hives>0?"#f59e0b":"#64748b",rt.hives>0?`首发齐射 → 预计 ${rt.hives} 翻 (${rt.hives*20} 分)`:"未记录稳定翻筐",rt.hives>=2?"具备连续翻筐爆发力":rt.hives===1?"以稳拿 1 翻为主":"主要靠离墙与停泊保分"]);
+    if(rt.sweep!=="none"||rt.secondShot){
+      steps.push(["3","#0ea5e9",sweepTxt,rt.secondShot?(rt.hives>=2?"折返二射成功翻第 2 筐":"有折返二射动作（未稳翻第 2 筐）"):"扫球后直接回停"]);
+    }
+    steps.push(["4",rt.park?"#10b981":"#64748b",rt.park?"回停泊区 ✓ (+5 分)":"未自动停泊 / 停线外",rt.park?"自动结束稳拿停泊分":"注意与队友协调终点让位"]);
+  }
+  const kpiBits=[];
+  if(rt.autoOpr!=null)kpiBits.push(`<span class="evp">Auto OPR ${fmt(rt.autoOpr)}</span>`);
+  if(rt.leaveRate!=null)kpiBits.push(`<span class="evp ${rt.leaveRate>=0.8?'multi':''}">离墙 ${(rt.leaveRate*100).toFixed(0)}%</span>`);
+  if(rt.autoParkRate!=null)kpiBits.push(`<span class="evp ${rt.autoParkRate>=0.8?'multi':''}">自动停 ${(rt.autoParkRate*100).toFixed(0)}%</span>`);
+  const rawDetails=rt.rawText?`<details class="av-raw"><summary>展开原始侦察文字${rt.author?" · "+esc(rt.author):""}${rt.ts?" · "+esc(rt.ts.slice(5,16).replace("T"," ")):""}</summary><div>${esc(rt.rawText)}</div></details>`:"";
+  return `<div class="auto-viz">
+    <div class="av-head">
+      <div class="av-title"><span>自动路线图（BIOBUZZ）</span>${srcPill}</div>
+      <div class="av-sides">
+        <button class="av-side-btn red ${rt.side==='red'?'on':''}" onclick="setAutoVizSide(${n},'red')">红方视角</button>
+        <button class="av-side-btn blue ${rt.side==='blue'?'on':''}" onclick="setAutoVizSide(${n},'blue')">蓝方视角</button>
+      </div>
+    </div>
+    <div class="av-body">
+      <div class="av-map">${autoFieldSVG(rt,false)}</div>
+      <div>
+        <div class="av-steps">${steps.map(([num,bg,t,d])=>`<div class="av-step"><span class="av-num" style="background:${bg}">${num}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("")}</div>
+        ${kpiBits.length?`<div class="av-kpis nf">${kpiBits.join("")}</div>`:""}
+      </div>
+    </div>
+    ${rawDetails}
+  </div>`;
+}
+
 function dossierSection(n){
   const dos=dossierOf(n);
-  const la=latestAutoDesc(n), le=latestScoutEntry(n);
-  const liveAutoHtml=la?`<div class="dos-item" style="margin-bottom:8px;border-left:3px solid var(--amber)"><div class="k" style="color:var(--amber)">最新自动路线${la.author?" · "+esc(la.author):""}${la.ts?" · "+esc(la.ts.slice(5,16).replace("T"," ")):""}</div><div style="white-space:pre-wrap">${esc(la.autoDesc)}</div>${le?.notes&&le.notes!==la.autoDesc?`<div class="tsub" style="margin-top:4px;white-space:pre-wrap">最新侦察：${esc(le.notes)}</div>`:""}</div>`:"";
+  const autoVizHtml=renderAutoVizCard(n);
   const photos=dos?.photos||[];
   const photoHtml=photos.length?`<div class="photo-grid">${photos.map(p=>`<div class="photo-card"><img src="${esc(mediaUrl(p.url))}" alt="${esc(p.caption||'')}" onclick="openLightbox('${esc(mediaUrl(p.url))}','${esc(p.caption||'')}')"><div class="photo-cap"><span>${p.season?`<b>${esc(p.season)}</b> · `:""}${esc(p.caption||"机器实拍")}</span>${p.uploaded?`<button class="btn btn-ghost btn-sm" onclick="delRobotPhoto(${n},'${esc(p.url)}')">删</button>`:""}</div></div>`).join("")}</div>`
     :`<div class="tsub" style="margin-bottom:8px">暂未收录实车照片 — 比赛日维修区拍照后点右上角「上传机器照片」即可添加到这里。</div>`;
@@ -1389,7 +1641,7 @@ function dossierSection(n){
       ${dos.rumors?`<div class="rumor-box"><b>待现场核实情报：</b>${esc(dos.rumors)}</div>`:""}
       ${dos.sources?.length?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${dos.sources.map(s=>`<a class="btn btn-ghost btn-sm" href="${esc(s.url)}" target="_blank">${esc(s.label)} ↗</a>`).join("")}</div>`:""}`;
   }
-  return `<div class="h3"><span>机器照片与深度调查${dos?.robotName?" · "+esc(dos.robotName):""}</span><button class="btn btn-ghost btn-sm" onclick="triggerPhotoUpload(${n})">+ 上传机器照片</button></div>${liveAutoHtml}${photoHtml}${body}`;
+  return `<div class="h3"><span>机器照片与深度调查${dos?.robotName?" · "+esc(dos.robotName):""}</span><button class="btn btn-ghost btn-sm" onclick="triggerPhotoUpload(${n})">+ 上传机器照片</button></div>${autoVizHtml}${photoHtml}${body}`;
 }
 let uploadTargetTeam=null;
 function openLightbox(url,cap){$("lbImg").src=url;$("lbCap").textContent=cap||"";$("lightbox").classList.add("open");}
