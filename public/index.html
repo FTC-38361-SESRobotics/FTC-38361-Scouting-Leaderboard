@@ -370,6 +370,11 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
 .mc-auto-svg{width:108px;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--surface2)}
 .mc-auto-svg svg{display:block;width:100%;height:auto}
 
+.myteam-group{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.myteam-inp{width:88px;padding:9px 10px;border-radius:var(--r-sm);border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:13.5px;font-weight:700;outline:none;text-align:center}
+.myteam-inp::placeholder{color:#cbd5e1;font-weight:500}
+.myteam-inp:focus{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45)}
+
 /* Tablet breakpoint */
 @media(max-width:960px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -454,6 +459,9 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
   .av-body{grid-template-columns:1fr}
   .av-map{margin:0 auto}
   .mc-auto-grid{grid-template-columns:1fr}
+  .myteam-group{width:100%}
+  .myteam-inp{flex:1;font-size:16px}
+  .myteam-group .btn{min-height:38px}
   .tray{bottom:calc(10px + env(safe-area-inset-bottom));padding:var(--sp-2) 10px;gap:var(--sp-2);width:calc(100vw - 20px);justify-content:center}
   .lightbox{padding:var(--sp-3)}
   .lightbox .cap{max-width:calc(100vw - 24px);text-align:center;font-size:12px}
@@ -505,7 +513,11 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
         <span class="kbd">/</span>
         <div class="suggest" id="suggest"></div>
       </div>
-      <button class="btn btn-white" onclick="openTeam(myTeam)">我的队伍 <span id="myTeamLbl" class="nf"></span></button>
+      <div class="myteam-group">
+        <input class="myteam-inp nf" id="myTeamInp" inputmode="numeric" placeholder="输入队号" title="输入你的队号后回车或点「设己队」" onkeydown="if(event.key==='Enter')applyMyTeamInput()" />
+        <button class="btn btn-glass" onclick="applyMyTeamInput()" title="仅在当前浏览器切换己方队伍">设己队</button>
+        <button class="btn btn-white" onclick="openTeam(myTeam)">我的队伍 <span id="myTeamLbl" class="nf"></span></button>
+      </div>
     </div>
   </div>
 </header>
@@ -744,6 +756,7 @@ function readHash(){
 function renderAll(){
   if(!D)return;
   $("myTeamLbl").textContent=myTeam?"#"+myTeam:"";
+  const mti=$("myTeamInp");if(mti&&document.activeElement!==mti)mti.value=myTeam?String(myTeam):"";
   $("appTitle").textContent=`FTC ${S()}–${S()+1} 赛事侦察台`;
   $("appSub").textContent=`追踪 ${codes().length} 站赛事 · ${allNums().length} 支队伍 · ${serverState.firstApiEnabled?"FTCScout + FIRST 官方 API":"FTCScout API"}`;
   renderTabs();renderNext();renderKpis();renderSeg();renderFilters();renderContent();renderTray();
@@ -1873,17 +1886,22 @@ function compareHTML(nums,inline){
 }
 
 /* Replay links & Events add/remove */
+function rpLabel(k){const s=String(k);return /^P\d+$/i.test(s)?s.toUpperCase():"Q"+s;}
+function rpSortKey(k){const s=String(k);const m=s.match(/^P(\d+)$/i);return m?[0,Number(m[1])]:[1,Number(s)||0];}
 function openReplay(code,teamNum){
   const evObj=E(code).event||D?.extEvents?.[code]?.event||{},name=evObj.name||code,saved=(CFG?.eventReplays||{})[code]||[],apiLinks=[];
   if(evObj.liveStreamURL)apiLinks.push({label:"官方直播源",url:evObj.liveStreamURL});
   for(const w of evObj.webcasts||[])if(typeof w==="string"&&/^https?:/.test(w))apiLinks.push({label:"官方 Webcast",url:w});
   const qEv=encodeURIComponent(`FTC ${name}`),qBoth=encodeURIComponent(`FTC ${name} ${teamNum||""}`.trim());
   const localMap=localReplays[code]||{};
-  const localIds=Object.keys(localMap).map(Number).sort((a,b)=>a-b);
-  const teamLocalIds=teamNum?localIds.filter(id=>{const m=(E(code).matches||[]).find(x=>x.id===id);return m&&(m.teams||[]).some(t=>t.teamNumber===teamNum);}):localIds;
-  const localHtml=localIds.length?`<div class="h3" style="margin-top:0">本站已录制录像 <small>${teamNum&&teamLocalIds.length?`#${teamNum} 参战 ${teamLocalIds.length} 场 · `:""}共 ${localIds.length} 场</small></div>
+  const localIds=Object.keys(localMap).sort((a,b)=>{const ka=rpSortKey(a),kb=rpSortKey(b);return ka[0]-kb[0]||ka[1]-kb[1];});
+  const teamQualIds=teamNum?localIds.filter(k=>{if(/^P\d+$/i.test(k))return false;const m=(E(code).matches||[]).find(x=>String(x.id)===String(k));return m&&(m.teams||[]).some(t=>t.teamNumber===teamNum);}):[];
+  const practiceIds=localIds.filter(k=>/^P\d+$/i.test(k));
+  const primaryIds=teamNum&&teamQualIds.length?teamQualIds.concat(practiceIds):localIds;
+  const otherIds=localIds.filter(k=>!primaryIds.includes(k));
+  const localHtml=localIds.length?`<div class="h3" style="margin-top:0">本站已录制录像 <small>${teamNum&&teamQualIds.length?`#${teamNum} 参战 ${teamQualIds.length} 场 · `:""}共 ${localIds.length} 场</small></div>
     <div id="rpVideoBox" style="display:none;margin-bottom:10px"><video id="rpVideo" controls playsinline preload="metadata" style="width:100%;max-height:360px;border-radius:8px;background:#000"></video><div id="rpVideoCap" class="tsub" style="margin-top:4px"></div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${(teamLocalIds.length?teamLocalIds:localIds).map(id=>`<button class="btn btn-primary btn-sm" onclick="playLocalReplay('${code}',${id})">▶ Q${id} (${(localMap[id].bytes/1e6).toFixed(1)} MB)</button>`).join("")}${teamNum&&teamLocalIds.length&&localIds.length>teamLocalIds.length?localIds.filter(id=>!teamLocalIds.includes(id)).map(id=>`<button class="btn btn-ghost btn-sm" onclick="playLocalReplay('${code}',${id})">Q${id}</button>`).join(""):""}</div>`:"";
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${primaryIds.map(k=>`<button class="btn btn-primary btn-sm" onclick="playLocalReplay('${code}','${k}')">▶ ${rpLabel(k)} (${(localMap[k].bytes/1e6).toFixed(1)} MB)</button>`).join("")}${otherIds.map(k=>`<button class="btn btn-ghost btn-sm" onclick="playLocalReplay('${code}','${k}')">${rpLabel(k)}</button>`).join("")}</div>`:"";
   $("rpTitle").textContent=`${code} · 比赛回放与直播`;
   $("rpBody").innerHTML=`
     <div class="tsub" style="margin-bottom:10px"><b>${esc(name)}</b>${evObj.start?" · "+evObj.start.slice(0,10):""}${evObj.venue?" · "+esc(evObj.venue):""}${teamNum?` · 当前队伍 <b>#${teamNum}</b>`:""}</div>
@@ -1908,7 +1926,7 @@ function openReplay(code,teamNum){
     </div>`;
   $("replayModal").classList.add("open");
 }
-function playLocalReplay(code,id){const rp=replayOf(code,id);if(!rp)return;const box=$("rpVideoBox"),v=$("rpVideo"),cap=$("rpVideoCap");if(!box||!v)return;box.style.display="block";v.src=mediaUrl(rp.url);v.play().catch(()=>{});if(cap)cap.textContent=`${code} Q${id} · ${(rp.bytes/1e6).toFixed(1)} MB`;}
+function playLocalReplay(code,id){const rp=replayOf(code,id);if(!rp)return;const box=$("rpVideoBox"),v=$("rpVideo"),cap=$("rpVideoCap");if(!box||!v)return;box.style.display="block";v.src=mediaUrl(rp.url);v.play().catch(()=>{});if(cap)cap.textContent=`${code} ${rpLabel(id)} · ${(rp.bytes/1e6).toFixed(1)} MB`;}
 function closeReplay(){const v=$("rpVideo");if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(e){}}$("replayModal").classList.remove("open");}
 async function saveReplay(code,teamNum){
   const label=$("rpLabel").value.trim()||"斗鱼直播回放",url=$("rpUrl").value.trim();
@@ -1973,7 +1991,8 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"&&!typing&&curTeam&&navStack.length)navBack();
 });
 
-function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);fetch(apiUrl("/api/config/myteam?team=")+n,{method:"POST"});toast(`已将 #${n} 设为己方队伍`);renderAll();if(curTeam)renderDrawer();}
+function setMyTeam(n){myTeam=n;localStorage.setItem("ftc_my",n);const mti=$("myTeamInp");if(mti)mti.value=String(n);toast(`已将 #${n} 设为本机己方队伍`);renderAll();if(curTeam)renderDrawer();}
+function applyMyTeamInput(){const raw=($("myTeamInp")?.value||"").trim().replace(/\D+/g,"");const num=parseInt(raw,10);if(!num||num<=0){toast("请输入有效队号，例如 38361");return;}setMyTeam(num);}
 function downloadPlaybook(){
   const code=(ev&&ev!=="ALL")?ev:(codes()[0]||"");
   if(!code){toast("请先追踪至少一场赛事");return;}
