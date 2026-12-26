@@ -129,19 +129,22 @@ def fetch_event_official(code, season):
     if not is_enabled():
         return None
     code = code.strip().upper()
-    with ThreadPoolExecutor(3) as ex:
+    with ThreadPoolExecutor(4) as ex:
         f_adv = ex.submit(_safe_get, f"/v2.0/{season}/advancement/{code}")
         f_pts = ex.submit(_safe_get, f"/v2.0/{season}/advancement/{code}/points")
         f_all = ex.submit(_safe_get, f"/v2.0/{season}/alliances/{code}")
+        f_po = ex.submit(_safe_get, f"/v2.0/{season}/schedule/{code}/playoff/hybrid")
         adv = f_adv.result()
         pts = f_pts.result()
         allc = f_all.result()
-    if adv is None and pts is None and allc is None:
+        po = f_po.result()
+    if adv is None and pts is None and allc is None and po is None:
         return None
     return {
         "advancement": adv,
         "points": pts,
         "alliances": allc,
+        "playoffSchedule": (po or {}).get("schedule") if isinstance(po, dict) else None,
         "fetchedAt": _now_iso(),
     }
 

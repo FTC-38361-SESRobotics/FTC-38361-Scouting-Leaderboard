@@ -44,7 +44,7 @@ API = "https://api.ftcscout.org/rest/v1"
 DEFAULT_CONFIG = {"season": 2026, "events": ["CNCHQ2", "CNSHQ4"], "myTeam": 38361}
 
 # polling intervals (seconds)
-LIVE_EVENT_EVERY = 60
+LIVE_EVENT_EVERY = 25
 IDLE_EVENT_EVERY = 15 * 60
 LIVE_TEAM_EVERY = 10 * 60
 IDLE_TEAM_EVERY = 60 * 60
@@ -185,6 +185,105 @@ def event_status(wrap):
 
 
 # ----------------------------------------------------------------- fetchers
+def _merge_official_playoffs(wrap):
+    """Merge FIRST official FMS playoff schedule/scores straight into wrap['matches']
+    so live playoff matches & scores appear immediately without waiting for FTCScout."""
+    sched = (wrap.get("official") or {}).get("playoffSchedule") or []
+    if not sched:
+        return
+    matches = list(wrap.get("matches") or [])
+    quals = [m for m in matches if m.get("tournamentLevel") == "Quals"]
+    playoffs = [m for m in matches if m.get("tournamentLevel") != "Quals"]
+    by_key = {}
+    by_series = {}
+    for m in playoffs:
+        s = int(m.get("series") or 0)
+        mn = int(m.get("matchNum") or 1)
+        by_key[(s, mn)] = m
+        by_series.setdefault(s, m)
+
+    st_map = {
+        "Red1": ("Red", "One"), "Red2": ("Red", "Two"),
+        "Blue1": ("Blue", "One"), "Blue2": ("Blue", "Two"),
+    }
+    for om in sched:
+        series = int(om.get("series") or 0)
+        mn = int(om.get("matchNumber") or 1)
+        if series <= 0:
+            continue
+        teams = []
+        for t in om.get("teams") or []:
+            tn = t.get("teamNumber")
+            if tn is None:
+                continue
+            al, st = st_map.get(t.get("station") or "", ("Red", "One"))
+            teams.append({
+                "teamNumber": int(tn),
+                "alliance": al,
+                "station": st,
+                "surrogate": bool(t.get("surrogate")),
+                "noShow": bool(t.get("noShow")),
+                "dq": bool(t.get("dq")),
+                "onField": True if t.get("onField") is None else bool(t.get("onField")),
+            })
+        rf, bf = om.get("scoreRedFinal"), om.get("scoreBlueFinal")
+        played = rf is not None and bf is not None
+        scores = None
+        if played:
+            r_foul = int(om.get("scoreRedFoul") or 0)
+            b_foul = int(om.get("scoreBlueFoul") or 0)
+            scores = {
+                "red": {
+                    "totalPoints": int(rf),
+                    "totalPointsNp": int(rf) - r_foul,
+                    "autoPoints": int(om.get("scoreRedAuto") or 0),
+                    "dcPoints": int(om.get("scoreRedDriveControlled") or 0),
+                    "foulPoints": r_foul,
+                },
+                "blue": {
+                    "totalPoints": int(bf),
+                    "totalPointsNp": int(bf) - b_foul,
+                    "autoPoints": int(om.get("scoreBlueAuto") or 0),
+                    "dcPoints": int(om.get("scoreBlueDriveControlled") or 0),
+                    "foulPoints": b_foul,
+                },
+            }
+        ex = by_key.get((series, mn)) or (by_series.get(series) if mn == 1 else None)
+        if ex is not None:
+            if not ex.get("teams") and teams:
+                ex["teams"] = teams
+            if not ex.get("scheduledStartTime") and om.get("startTime"):
+                ex["scheduledStartTime"] = om.get("startTime")
+            if not ex.get("description") and om.get("description"):
+                ex["description"] = om.get("description")
+            if ex.get("matchNum") is None:
+                ex["matchNum"] = mn
+            if not ex.get("hasBeenPlayed") and played:
+                ex["hasBeenPlayed"] = True
+                ex["actualStartTime"] = om.get("actualStartTime") or ex.get("actualStartTime")
+                ex["scores"] = scores
+        else:
+            item = {
+                "id": 20000 + series * 1000 + mn,
+                "tournamentLevel": "DoubleElim",
+                "series": series,
+                "matchNum": mn,
+                "description": om.get("description"),
+                "hasBeenPlayed": played,
+                "scheduledStartTime": om.get("startTime"),
+                "actualStartTime": om.get("actualStartTime"),
+                "teams": teams,
+                "scores": scores,
+                "source": "first_api",
+            }
+            playoffs.append(item)
+            by_key[(series, mn)] = item
+            by_series.setdefault(series, item)
+
+    playoffs.sort(key=lambda m: (int(m.get("series") or 0), int(m.get("matchNum") or 1)))
+    wrap["matches"] = quals + playoffs
+
+
 def fetch_event(code, season):
     ev = get_json(f"/events/{season}/{code}")
     if ev is None:
@@ -201,6 +300,7 @@ def fetch_event(code, season):
                 wrap["official"] = off
         except Exception:
             pass
+    _merge_official_playoffs(wrap)
     wrap["fetchedAt"] = now_iso()
     wrap["meta"] = event_status(wrap)
     return wrap
@@ -526,15 +626,19 @@ class Handler(BaseHTTPRequestHandler):
             out = {}
             if os.path.isdir(REPLAY_DIR):
                 for fn in sorted(os.listdir(REPLAY_DIR)):
-                    m = _re.fullmatch(r"([A-Za-z0-9]+)_Q(\d+)\.(mp4|webm)", fn)
+                    m = _re.fullmatch(r"([A-Za-z0-9]+)_(P|Q)(\d+)\.(mp4|webm)", fn)
                     if not m:
                         continue
-                    ev_code, mid = m.group(1).upper(), m.group(2)
+                    ev_code, kind, num = m.group(1).upper(), m.group(2).upper(), m.group(3)
+                    key = num if kind == "Q" else f"P{num}"
                     fp = os.path.join(REPLAY_DIR, fn)
-                    out.setdefault(ev_code, {})[mid] = {
+                    out.setdefault(ev_code, {})[key] = {
                         "url": f"/replays/{fn}",
                         "name": fn,
                         "bytes": os.path.getsize(fp),
+                        "kind": kind,
+                        "num": int(num),
+                        "label": f"{kind}{num}",
                     }
             return self.send_json({"ok": True, "replays": out})
 

@@ -375,9 +375,36 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
 .myteam-inp::placeholder{color:#cbd5e1;font-weight:500}
 .myteam-inp:focus{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45)}
 
+/* Double-Elimination Playoff Bracket */
+.po-wrap{border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);padding:var(--sp-3);margin-bottom:var(--sp-3);display:grid;gap:var(--sp-3)}
+.po-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.po-head b{font-size:13.5px;color:var(--text)}
+.po-seeds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.po-seed{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 8px;font-size:11.5px;display:grid;gap:2px;text-align:center}
+.po-seed.mine{border-color:var(--gold);background:var(--gold-soft)}
+.po-seed .sn{font-size:10px;font-weight:800;color:var(--muted)}
+.po-seed .st{font-weight:700;color:var(--text);white-space:nowrap}
+.po-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.po-col{display:grid;gap:8px;align-content:start}
+.po-col-h{font-size:11px;font-weight:800;color:var(--muted);padding:0 2px;letter-spacing:.3px}
+.po-box{border:1px solid var(--border);border-radius:9px;background:var(--surface);overflow:hidden;font-size:12px;transition:border-color .12s}
+.po-box.clickable{cursor:pointer}
+.po-box.clickable:hover{border-color:var(--primary)}
+.po-box.mine{border-color:var(--gold);box-shadow:0 0 0 1px rgba(230,168,0,.35)}
+.po-bhead{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:10.5px;font-weight:700;color:var(--muted)}
+.po-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;font-weight:600}
+.po-row+.po-row{border-top:1px dashed var(--border)}
+.po-row.red .po-ts{color:var(--red)}
+.po-row.blue .po-ts{color:var(--blue)}
+.po-row.ph .po-ts{color:var(--muted);font-weight:500}
+.po-row.win{background:var(--green-soft)}
+.po-row .po-sc{font-weight:800;min-width:26px;text-align:right;color:var(--text)}
+
 /* Tablet breakpoint */
 @media(max-width:960px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .po-seeds{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .po-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nextcard{grid-template-columns:1fr;gap:var(--sp-3);text-align:center}
   .nextcard .ally,.nextcard .ally.red{justify-content:center}
   .pl-row{grid-template-columns:1fr;gap:var(--sp-2)}
@@ -459,6 +486,8 @@ footer{text-align:center;font-size:12px;color:var(--faint);padding:var(--sp-5) v
   .av-body{grid-template-columns:1fr}
   .av-map{margin:0 auto}
   .mc-auto-grid{grid-template-columns:1fr}
+  .po-seeds{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .po-grid{grid-template-columns:1fr}
   .myteam-group{width:100%}
   .myteam-inp{flex:1;font-size:16px}
   .myteam-group .btn{min-height:38px}
@@ -666,7 +695,12 @@ function teamQuickTags(n){
   if((r.flwMax||0)>0&&!tags.some(x=>/flower/i.test(x.t)))tags.push({t:`Flower 最高 ${r.flwMax}`,ok:true});
   return tags.slice(0,4);
 }
-function matchLabel(m){return m.tournamentLevel==="Quals"?"Q"+m.id:"淘汰 "+(m.series||Math.floor(m.id/1000));}
+function matchLabel(m){
+  if(m.tournamentLevel==="Quals")return "Q"+m.id;
+  const s=m.series||Math.floor(m.id/1000);
+  const map={1:"淘汰 M1 (胜1)",2:"淘汰 M2 (胜1)",3:"淘汰 M3 (胜2)",4:"淘汰 M4 (胜2)",5:"淘汰 M5 (败1)",6:"淘汰 M6 (败1)",7:"淘汰 M7 (胜决)",8:"淘汰 M8 (败2)",9:"淘汰 M9 (败决)",10:"总决赛 M10",11:"总决赛 M11"};
+  return map[s]||("淘汰 "+s);
+}
 function matchResult(m,n){if(!m.hasBeenPlayed)return null;const me=(m.teams||[]).find(t=>t.teamNumber===n);if(!me)return null;const r=m.scores?.red?.totalPoints,b=m.scores?.blue?.totalPoints;if(r==null||b==null)return null;if(r===b)return "T";return (me.alliance==="Red")===(r>b)?"W":"L";}
 function eventStats(n,c){return (E(c).teams||[]).find(t=>t.teamNumber===n)?.stats||null;}
 function seasonRecord(n){let w=0,l=0,t=0;for(const e of team(n).seasonEvents||[]){const s=e.stats;if(s){w+=s.wins||0;l+=s.losses||0;t+=s.ties||0;}}return{w,l,t,games:w+l+t,rate:(w+l+t)?w/(w+l+t):null};}
@@ -884,16 +918,82 @@ function renderTable(el){
     </tbody></table></div>`;
 }
 
+function renderPlayoffBracket(evCode,poMatches){
+  const byS={};
+  for(const m of poMatches)byS[m.series||Math.floor(m.id/1000)]=m;
+  const alls=(E(evCode)?.official?.alliances?.alliances||[]).slice().sort((a,b)=>a.number-b.number);
+  const seedHtml=alls.length?`<div class="po-seeds">${alls.map(a=>{
+    const ts=[a.captain?.teamNumber,a.round1?.teamNumber,a.backup?.teamNumber].filter(Boolean);
+    const mine=ts.includes(myTeam);
+    return `<div class="po-seed ${mine?'mine':''}"><span class="sn">${a.number} 号联盟</span><span class="st nf">${ts.map(x=>"#"+x).join(" · ")}</span></div>`;
+  }).join("")}</div>`:"";
+
+  const aTxt=num=>{
+    const a=alls.find(x=>x.number===num);
+    if(!a)return `A${num}`;
+    return [a.captain?.teamNumber,a.round1?.teamNumber].filter(Boolean).join(" + ")||`A${num}`;
+  };
+  const slotMeta=[
+    {s:1,lbl:"M1 · 胜者组 R1",rPh:aTxt(4),bPh:aTxt(5),col:0},
+    {s:2,lbl:"M2 · 胜者组 R1",rPh:aTxt(3),bPh:aTxt(6),col:0},
+    {s:3,lbl:"M3 · 胜者组 R2",rPh:aTxt(1),bPh:"M1 胜",col:1},
+    {s:4,lbl:"M4 · 胜者组 R2",rPh:aTxt(2),bPh:"M2 胜",col:1},
+    {s:5,lbl:"M5 · 败者组 R1",rPh:"M3 负",bPh:"M2 负",col:2},
+    {s:6,lbl:"M6 · 败者组 R1",rPh:"M4 负",bPh:"M1 负",col:2},
+    {s:7,lbl:"M7 · 胜者组决赛",rPh:"M3 胜",bPh:"M4 胜",col:3},
+    {s:8,lbl:"M8 · 败者组 R2",rPh:"M6 胜",bPh:"M5 胜",col:2},
+    {s:9,lbl:"M9 · 败者组决赛",rPh:"M7 负",bPh:"M8 胜",col:3},
+    {s:10,lbl:"M10 · 总决赛",rPh:"M7 胜",bPh:"M9 胜",col:3},
+  ];
+  if(byS[11])slotMeta.push({s:11,lbl:"M11 · 总决赛加赛",rPh:"M7 胜",bPh:"M9 胜",col:3});
+
+  const renderBox=cfg=>{
+    const m=byS[cfg.s];
+    const red=m?(m.teams||[]).filter(t=>t.alliance==="Red"):[];
+    const blue=m?(m.teams||[]).filter(t=>t.alliance==="Blue"):[];
+    const played=!!(m&&m.hasBeenPlayed);
+    const rs=played?m.scores?.red?.totalPoints:null;
+    const bs=played?m.scores?.blue?.totalPoints:null;
+    const rw=played&&rs>bs, bw=played&&bs>rs;
+    const mine=m?(m.teams||[]).some(t=>t.teamNumber===myTeam):false;
+    const rTxt=red.length?red.map(t=>"#"+t.teamNumber).join(" + "):cfg.rPh;
+    const bTxt=blue.length?blue.map(t=>"#"+t.teamNumber).join(" + "):cfg.bPh;
+    const stTxt=played?"已完赛":m?"待开赛":"待定";
+    const clk=m?`onclick="openMatchCard('${evCode}',${m.id})"`:"";
+    return `<div class="po-box ${m?'clickable':''} ${mine?'mine':''}" ${clk} title="${m?'点击查看本场作战卡':'等待前序赛果'}">
+      <div class="po-bhead"><span>${cfg.lbl}</span><span>${stTxt}</span></div>
+      <div class="po-row red ${red.length?'':'ph'} ${rw?'win':''}"><span class="po-ts nf">${esc(rTxt)}</span><span class="po-sc nf">${played?rs:"—"}</span></div>
+      <div class="po-row blue ${blue.length?'':'ph'} ${bw?'win':''}"><span class="po-ts nf">${esc(bTxt)}</span><span class="po-sc nf">${played?bs:"—"}</span></div>
+    </div>`;
+  };
+  const cols=[
+    ["胜者组 R1",slotMeta.filter(x=>x.col===0)],
+    ["胜者组 R2",slotMeta.filter(x=>x.col===1)],
+    ["败者组 R1 / R2",slotMeta.filter(x=>x.col===2)],
+    ["胜决 / 败决 / 总决赛",slotMeta.filter(x=>x.col===3)],
+  ];
+  return `<div class="po-wrap">
+    <div class="po-head"><b>双败淘汰赛完整对阵图（6 联盟 · 实时直连 FIRST 官方 API）</b><span class="tsub">点击任意已生成场次可看作战卡</span></div>
+    ${seedHtml}
+    <div class="po-grid">${cols.map(([h,list])=>`<div class="po-col"><div class="po-col-h">${h}</div>${list.map(renderBox).join("")}</div>`).join("")}</div>
+  </div>`;
+}
+
 function renderMatches(el){
   const all=E(ev).matches||[];
+  const allPo=all.filter(m=>m.tournamentLevel!=="Quals");
+  const hasPo=ev!=="ALL"&&(allPo.length>0||((E(ev)?.official?.alliances?.alliances||[]).length>0));
   const ms=all.filter(m=>filt==="MY"?(m.teams||[]).some(t=>t.teamNumber===myTeam):filt==="Q"?m.tournamentLevel==="Quals":filt==="P"?m.tournamentLevel!=="Quals":filt==="UP"?!m.hasBeenPlayed:true)
     .filter(m=>{const q=tq.trim();return !q||(m.teams||[]).some(t=>String(t.teamNumber).includes(q));});
-  if(!ms.length){el.innerHTML=`<div class="empty">${all.length?"没有符合条件的场次":"赛程尚未公布 — 比赛当天每 60 秒自动同步"}</div>`;return;}
+  if(!ms.length&&!(hasPo&&(filt==="ALL"||filt==="P"||filt==="MY"))){el.innerHTML=`<div class="empty">${all.length?"没有符合条件的场次":"赛程尚未公布 — 比赛当天每 25 秒自动同步"}</div>`;return;}
   const played=all.filter(m=>m.hasBeenPlayed);
   const hits=played.filter(m=>{const p=predict(m);return (p.pRed>=.5)===(m.scores.red.totalPoints>m.scores.blue.totalPoints);}).length;
   const q=ms.filter(m=>m.tournamentLevel==="Quals"),p=ms.filter(m=>m.tournamentLevel!=="Quals");
+  const bracketHtml=(hasPo&&(filt==="ALL"||filt==="P"||filt==="MY"))?renderPlayoffBracket(ev,allPo):"";
+  const poBlock=(p.length?`<div class="mgroup">淘汰赛场次 · ${p.length} 场</div>`+p.map(matchCard).join(""):"");
+  const qBlock=(q.length?`<div class="mgroup">资格赛 · ${q.length} 场</div>`+q.map(matchCard).join(""):"");
   el.innerHTML=`<div class="mlist">${played.length?`<div class="tsub">OPR 预测命中率：<b>${hits}/${played.length}</b>（${(hits/played.length*100).toFixed(0)}%）· 基于各队 ${S()} OPR 事后回看</div>`:""}
-    ${q.length?`<div class="mgroup">资格赛 · ${q.length} 场</div>`+q.map(matchCard).join(""):""}${p.length?`<div class="mgroup">淘汰赛 · ${p.length} 场</div>`+p.map(matchCard).join(""):""}</div>`;
+    ${bracketHtml}${poBlock}${qBlock}</div>`;
 }
 function matchCard(m){
   const red=(m.teams||[]).filter(t=>t.alliance==="Red"),blue=(m.teams||[]).filter(t=>t.alliance==="Blue");
